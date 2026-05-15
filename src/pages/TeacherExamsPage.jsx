@@ -10,7 +10,9 @@ function TeacherExamsPage({ user }) {
   function handleStatusChange(examId, newStatus) {
     ExamService.changeExamStatus(examId, newStatus);
     setExams([...ExamService.getExamsByTeacherId(user.id)]);
-    NotifyService.info(`Exam status changed to ${newStatus}`);
+    NotifyService.info(
+      `Exam status changed to ${ExamService.formatStatus(newStatus)}`
+    );
   }
 
   return (
@@ -21,29 +23,52 @@ function TeacherExamsPage({ user }) {
       {exams.length === 0 ? (
         <p>No exams found.</p>
       ) : (
-        <ul>
+        <ul className="exam-list">
           {exams.map((exam) => (
-            <li key={exam.id}>
-              <strong>{exam.title}</strong>
-              <br />
-              {exam.description}
-              <br />
-              Status: <strong>{exam.status}</strong>
-              <br />
-              Questions: {exam.getQuestionsCount()}
-              <br />
+            <li key={exam.id} className="exam-item">
+              <div className="exam-header">
+                <span className="exam-title">{exam.title}</span>
 
-              <button onClick={() => handleStatusChange(exam.id, 'draft')}>
-                Draft
-              </button>
+                <span className={`status-badge status-${exam.status}`}>
+                  {ExamService.formatStatus(exam.status)}
+                </span>
+              </div>
 
-              <button onClick={() => handleStatusChange(exam.id, 'published')}>
-                Publish
-              </button>
+              <p className="exam-description">{exam.description}</p>
 
-              <button onClick={() => handleStatusChange(exam.id, 'closed')}>
-                Close
-              </button>
+              <div className="exam-meta">
+                Questions: {exam.getQuestionsCount()}
+              </div>
+
+              <div className="exam-actions">
+                <button
+                  onClick={() => handleStatusChange(exam.id, 'scheduled')}
+                >
+                  Scheduled
+                </button>
+
+                <button
+                  onClick={() =>
+                    handleStatusChange(exam.id, 'registration_open')
+                  }
+                >
+                  Registration Open
+                </button>
+
+                <button
+                  onClick={() =>
+                    handleStatusChange(exam.id, 'registration_closed')
+                  }
+                >
+                  Registration Closed
+                </button>
+
+                <button
+                  onClick={() => handleStatusChange(exam.id, 'completed')}
+                >
+                  Completed
+                </button>
+              </div>
             </li>
           ))}
         </ul>

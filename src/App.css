@@ -175,3 +175,27 @@ li button {
     justify-content: center;
   }
 }
+
+.status-scheduled {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.status-registration_open {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-registration_closed {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-completed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.exam-actions button {
+  margin-bottom: 6px;
+}

@@ -9,15 +9,15 @@ class ExamService {
     return exams.filter((exam) => exam.teacherId === teacherId);
   }
 
-  static getPublishedExams() {
-    return exams.filter((exam) => exam.status === 'published');
+  static getRegistrationOpenExams() {
+    return exams.filter((exam) => exam.status === 'registration_open');
   }
 
-  static getExamsByCourseIds(courseIds) {
+  static getAvailableExamsForStudent(courseIds) {
     return exams.filter(
       (exam) =>
         courseIds.includes(exam.courseId) &&
-        exam.status === 'published'
+        exam.status === 'registration_open'
     );
   }
 
@@ -34,6 +34,17 @@ class ExamService {
 
     exam.status = newStatus;
     return exam;
+  }
+
+  static formatStatus(status) {
+    const statusLabels = {
+      scheduled: 'Scheduled',
+      registration_open: 'Registration Open',
+      registration_closed: 'Registration Closed',
+      completed: 'Completed',
+    };
+
+    return statusLabels[status] || status;
   }
 }
 

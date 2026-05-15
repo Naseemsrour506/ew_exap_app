@@ -4,7 +4,7 @@ import MockApiService from '../services/MockApiService';
 function StudentExamsPage({ user }) {
   const studentCourses = MockApiService.getCoursesByStudentId(user.id);
   const courseIds = studentCourses.map((course) => course.id);
-  const exams = ExamService.getExamsByCourseIds(courseIds);
+  const exams = ExamService.getAvailableExamsForStudent(courseIds);
 
   return (
     <div className="page-card">
@@ -12,18 +12,24 @@ function StudentExamsPage({ user }) {
       <p>Available exams for: {user.fullName}</p>
 
       {exams.length === 0 ? (
-        <p>No available exams found.</p>
+        <p>No available exams for registration right now.</p>
       ) : (
-        <ul>
+        <ul className="exam-list">
           {exams.map((exam) => (
-            <li key={exam.id}>
-              <strong>{exam.title}</strong>
-              <br />
-              {exam.description}
-              <br />
-              Status: <strong>{exam.status}</strong>
-              <br />
-              Questions: {exam.getQuestionsCount()}
+            <li key={exam.id} className="exam-item">
+              <div className="exam-header">
+                <span className="exam-title">{exam.title}</span>
+              </div>
+
+              <p className="exam-description">{exam.description}</p>
+
+              <div className="exam-meta">
+                Questions: {exam.getQuestionsCount()}
+              </div>
+
+              <button>
+                Register to Exam
+              </button>
             </li>
           ))}
         </ul>

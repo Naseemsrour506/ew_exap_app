@@ -37,7 +37,7 @@ export const exams = [
     'Basic exam about React components, props and state.',
     1,
     1,
-    'published',
+    'registration_open',
     [
       new Question(
         1,
@@ -60,7 +60,7 @@ export const exams = [
     'Quiz about advanced JavaScript concepts.',
     2,
     1,
-    'draft',
+    'scheduled',
     [
       new Question(
         3,
@@ -74,10 +74,10 @@ export const exams = [
   new Exam(
     3,
     'Closed React Practice',
-    'Old practice exam that is already closed.',
+    'Old practice exam that is already completed.',
     1,
     1,
-    'closed',
+    'completed',
     [
       new Question(
         4,

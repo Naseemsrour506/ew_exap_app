@@ -13,16 +13,20 @@ class Exam {
     return this.questions.length;
   }
 
-  isOpen() {
-  return this.status === 'open';
-    }
-  isDraft() {
-    return this.status === 'draft';
-  }
-
-  isClosed() {
-    return this.status === 'closed';
-  }
+isScheduled() {
+  return this.status === 'scheduled';
 }
+
+isRegistrationOpen() {
+  return this.status === 'registration_open';
+}
+
+isRegistrationClosed() {
+  return this.status === 'registration_closed';
+}
+
+isCompleted() {
+  return this.status === 'completed';
+}}
 
 export default Exam;
