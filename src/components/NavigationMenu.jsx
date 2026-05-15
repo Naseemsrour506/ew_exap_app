@@ -1,19 +1,59 @@
 function NavigationMenu({ currentPage, setCurrentPage, currentUser, onLogout }) {
   return (
     <nav className="nav-menu">
-      <button
-        className={currentPage === 'login' ? 'active' : ''}
-        onClick={() => setCurrentPage('login')}
-      >
-        Login
-      </button>
+      {!currentUser && (
+        <>
+          <button
+            className={currentPage === 'login' ? 'active' : ''}
+            onClick={() => setCurrentPage('login')}
+          >
+            Login
+          </button>
 
-      <button
-        className={currentPage === 'register' ? 'active' : ''}
-        onClick={() => setCurrentPage('register')}
-      >
-        Register
-      </button>
+          <button
+            className={currentPage === 'register' ? 'active' : ''}
+            onClick={() => setCurrentPage('register')}
+          >
+            Register
+          </button>
+        </>
+      )}
+
+      {currentUser && currentUser.role === 'student' && (
+        <>
+          <button
+            className={currentPage === 'student' ? 'active' : ''}
+            onClick={() => setCurrentPage('student')}
+          >
+            Student Dashboard
+          </button>
+
+          <button
+            className={currentPage === 'studentExams' ? 'active' : ''}
+            onClick={() => setCurrentPage('studentExams')}
+          >
+            My Exams
+          </button>
+        </>
+      )}
+
+      {currentUser && currentUser.role === 'teacher' && (
+        <>
+          <button
+            className={currentPage === 'teacher' ? 'active' : ''}
+            onClick={() => setCurrentPage('teacher')}
+          >
+            Teacher Dashboard
+          </button>
+
+          <button
+            className={currentPage === 'teacherExams' ? 'active' : ''}
+            onClick={() => setCurrentPage('teacherExams')}
+          >
+            Manage Exams
+          </button>
+        </>
+      )}
 
       {currentUser && (
         <button onClick={onLogout}>

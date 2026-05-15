@@ -3,7 +3,8 @@ import './App.css';
 
 import AuthService from './services/AuthService';
 import ConfigurationService from './services/ConfigurationService';
-
+import TeacherExamsPage from './pages/TeacherExamsPage';
+import StudentExamsPage from './pages/StudentExamsPage';
 import NavigationMenu from './components/NavigationMenu';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -30,23 +31,29 @@ function App() {
     setCurrentPage('login');
   }
 
-  function renderPage() {
-    if (currentPage === 'register') {
-      return <RegisterPage />;
-    }
-
-    if (currentPage === 'student' && currentUser) {
-      return <StudentDashboard user={currentUser} />;
-    }
-
-    if (currentPage === 'teacher' && currentUser) {
-      return <TeacherDashboard user={currentUser} />;
-    }
-
-    return <LoginPage onLogin={handleLogin} />;
+function renderPage() {
+  if (currentPage === 'register') {
+    return <RegisterPage />;
   }
 
-  return (
+  if (currentPage === 'student' && currentUser) {
+    return <StudentDashboard user={currentUser} />;
+  }
+
+  if (currentPage === 'studentExams' && currentUser) {
+    return <StudentExamsPage user={currentUser} />;
+  }
+
+  if (currentPage === 'teacher' && currentUser) {
+    return <TeacherDashboard user={currentUser} />;
+  }
+
+  if (currentPage === 'teacherExams' && currentUser) {
+    return <TeacherExamsPage user={currentUser} />;
+  }
+
+  return <LoginPage onLogin={handleLogin} />;
+}  return (
     <div className="app">
       <h1>{ConfigurationService.getAppName()}</h1>
 
