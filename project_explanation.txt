@@ -1,0 +1,211 @@
+Project Explanation - React Mock School System
+
+In this project, we built a React client application without a real server.
+The application is a simple school management system that works with mock data.
+The goal of the project is to practice React structure, components, pages, services, mock database, login flow, and working with Git branches and commits.
+
+The application has two main types of users:
+1. Student
+2. Teacher
+
+Each user can log in to the system.
+After login, the application checks the role of the user.
+If the user is a student, the system shows the Student Dashboard.
+If the user is a teacher, the system shows the Teacher Dashboard.
+
+The project does not use a real backend or real database.
+Instead, we created a mock data file that simulates a database.
+The mock data contains users and courses.
+We also created a MockApiService that simulates API calls and returns data from the mock data file.
+
+Main Features:
+
+1. Login
+The user can enter email and password.
+The LoginPage sends the email and password to AuthService.
+AuthService checks if the user exists and if the password is correct.
+If the login is successful, the user is saved as the current user.
+If the login fails, the user gets an error message.
+
+2. Register
+We created a RegisterPage that collects basic user details like full name, email, and role.
+At this stage, the register page is basic and does not fully add a new user to the mock data yet.
+It is prepared for future development.
+
+3. Student Dashboard
+After a student logs in, the system shows the Student Dashboard.
+The page displays the student name and the list of courses that belong to this student.
+The courses are loaded using MockApiService according to the student id.
+
+4. Teacher Dashboard
+After a teacher logs in, the system shows the Teacher Dashboard.
+The page displays the teacher name and the list of courses that the teacher teaches.
+It also shows the number of students in each course.
+
+5. Navigation Menu
+We created a NavigationMenu component.
+The menu allows the user to move between Login and Register.
+If a user is logged in, the menu also shows a Logout button.
+The menu does not decide which page to show by itself.
+It only sends actions to App.jsx, and App.jsx decides what page should be displayed.
+
+6. Logout
+When the user clicks Logout, the system removes the current user from localStorage.
+Then it resets the current user in React state and returns the user to the Login page.
+
+Project Users:
+
+1. Teacher user:
+Email: teacher@test.com
+Password: 123456
+Role: teacher
+
+2. Student user:
+Email: student@test.com
+Password: 123456
+Role: student
+
+There are also more student examples in the mock data, such as Maya Levi and Omar Saleh.
+
+Project Pages:
+
+1. LoginPage.jsx
+This page shows the login form.
+It contains email and password inputs.
+It uses useState to store the values typed by the user.
+When the form is submitted, it calls AuthService.login.
+
+2. RegisterPage.jsx
+This page shows a basic register form.
+It contains full name, email, and role fields.
+Currently it only shows a message after submit.
+It will be improved later.
+
+3. StudentDashboard.jsx
+This page is shown after a student logs in.
+It receives the current user from App.jsx.
+It uses MockApiService to get the student courses.
+
+4. TeacherDashboard.jsx
+This page is shown after a teacher logs in.
+It receives the current user from App.jsx.
+It uses MockApiService to get the teacher courses.
+
+5. NavigationMenu.jsx
+This is a reusable component.
+It shows navigation buttons.
+It receives currentPage, setCurrentPage, currentUser, and onLogout from App.jsx.
+
+6. App.jsx
+This is the main component of the application.
+It manages the main state of the app:
+currentUser and currentPage.
+It decides which page should be displayed.
+It connects the pages, navigation menu, and services together.
+
+Project Models:
+
+1. User.js
+This class represents a general user.
+It has id, fullName, email, password, and role.
+It also has helper methods like isTeacher and isStudent.
+
+2. Student.js
+This class extends User.
+A student is a type of user with the role student.
+It also has a courses list.
+
+3. Teacher.js
+This class extends User.
+A teacher is a type of user with the role teacher.
+It also has a courses list.
+
+4. Course.js
+This class represents a course.
+It has id, title, description, teacherId, and studentIds.
+It also has a method getStudentCount that returns how many students are in the course.
+
+Project Services:
+
+1. AuthService.js
+This service is responsible for login, logout, getting the current user, and checking if a user is logged in.
+It uses MockApiService to find users.
+It uses StorageService to save the logged-in user.
+It uses LoggerService to print messages to the console.
+
+2. MockApiService.js
+This service simulates API calls.
+It gets the data from mockData.js.
+It can return all users, all courses, find a user by email, find a user by id, get courses by student id, and get courses by teacher id.
+
+3. StorageService.js
+This service works with localStorage.
+It saves, gets, and removes data from the browser storage.
+We use it to save the current logged-in user.
+
+4. LoggerService.js
+This service prints messages to the console for developers.
+It has info, warn, and error methods.
+It helps us keep console messages organized.
+
+5. NotifyService.js
+This service shows messages to the user.
+At this stage, it uses alert.
+Later we can replace it with a nicer notification design.
+
+6. ConfigurationService.js
+This service stores general configuration values.
+For example, it returns the application name and the key used for saving the current user.
+
+Use Cases:
+
+1. Student Login
+The student enters email and password.
+The system checks the details.
+If the details are correct, the student is moved to the Student Dashboard.
+The student can see his courses.
+
+2. Teacher Login
+The teacher enters email and password.
+The system checks the details.
+If the details are correct, the teacher is moved to the Teacher Dashboard.
+The teacher can see the courses he teaches and the number of students in each course.
+
+3. Wrong Login
+The user enters wrong email or password.
+The system does not log in the user.
+The user gets an error message.
+
+4. Logout
+A logged-in user clicks Logout.
+The system removes the user from localStorage.
+The system returns to the Login page.
+
+5. Navigation
+The user can move between Login and Register pages using the navigation menu.
+If the user is logged in, the Logout button appears.
+
+How the project works:
+
+When the application starts, App.jsx checks if there is already a current user saved in localStorage.
+If there is a saved user, it can load the user.
+If there is no saved user, the app starts on the Login page.
+
+When the user logs in, LoginPage calls AuthService.login.
+AuthService uses MockApiService to search for the user inside mockData.
+If the user exists and the password is correct, AuthService saves the user using StorageService.
+Then LoginPage sends the user back to App.jsx using the onLogin function.
+
+App.jsx receives the logged-in user.
+It saves the user in currentUser.
+Then it checks the role of the user.
+If the role is teacher, it shows TeacherDashboard.
+If the role is student, it shows StudentDashboard.
+
+The reason we divided the project into models, data, services, pages, and components is to keep the code organized.
+The pages and components are responsible for the display.
+The services are responsible for the logic.
+The models define the structure of the objects.
+The mock data simulates a database.
+
+This structure makes the project easier to understand, easier to upgrade, and closer to a real React project structure.
