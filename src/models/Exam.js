@@ -13,10 +13,9 @@ class Exam {
     return this.questions.length;
   }
 
-  isPublished() {
-    return this.status === 'published';
-  }
-
+  isOpen() {
+  return this.status === 'open';
+    }
   isDraft() {
     return this.status === 'draft';
   }

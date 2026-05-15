@@ -1,6 +1,6 @@
 class ConfigurationService {
   static getAppName() {
-    return 'School Management System';
+    return 'Exam Management System';
   }
 
   static getCurrentUserKey() {
