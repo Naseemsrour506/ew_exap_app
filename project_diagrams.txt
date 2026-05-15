@@ -1,0 +1,100 @@
+UML Class Diagram - Text Version
+
+User
+- id
+- fullName
+- email
+- password
+- role
++ getDisplayName()
++ isTeacher()
++ isStudent()
+
+Student extends User
+- courses
++ getCourses()
+
+Teacher extends User
+- courses
++ getCourses()
+
+Course
+- id
+- title
+- description
+- teacherId
+- studentIds
++ getStudentCount()
+
+Question
+- id
+- text
+- options
+- correctAnswerIndex
++ getCorrectAnswer()
+
+Exam
+- id
+- title
+- description
+- courseId
+- teacherId
+- status
+- questions
++ getQuestionsCount()
++ isScheduled()
++ isRegistrationOpen()
++ isRegistrationClosed()
++ isCompleted()
+
+
+
+
+Relationships:
+
+Student extends User
+Teacher extends User
+
+Course has one teacher by teacherId
+Course has many students by studentIds
+
+Exam belongs to one Course by courseId
+Exam belongs to one Teacher by teacherId
+Exam has many Questions
+
+
+
+
+Components Hierarchy
+
+App
+├── NavigationMenu
+├── LoginPage
+├── RegisterPage
+├── StudentDashboard
+├── TeacherDashboard
+├── StudentExamsPage
+└── TeacherExamsPage
+
+App.jsx is the main component.
+It holds currentUser and currentPage.
+It decides which page to render.
+NavigationMenu receives state and actions from App.
+Pages receive the current user as props when needed.
+
+
+Use Cases
+
+Teacher:
+- Login
+- View Teacher Dashboard
+- View managed exams
+- Change exam status
+- Logout
+
+Student:
+- Login
+- View Student Dashboard
+- View available exams
+- Prepare to register to exam
+- Logout
