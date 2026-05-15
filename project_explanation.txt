@@ -1,211 +1,231 @@
-Project Explanation - React Mock School System
+Project Explanation - Exam Management System
 
-In this project, we built a React client application without a real server.
-The application is a simple school management system that works with mock data.
-The goal of the project is to practice React structure, components, pages, services, mock database, login flow, and working with Git branches and commits.
+This project is a React application for managing exams in a college or educational environment.
+The application is built as a client-side app only, without a real server and without a real database at this stage.
+Instead of a real backend and database, the system uses Mock Data and Services that simulate API behavior.
 
-The application has two main types of users:
-1. Student
-2. Teacher
+The goal of the project is to build a base system with two main user roles:
+1. Teacher
+2. Student
 
-Each user can log in to the system.
-After login, the application checks the role of the user.
-If the user is a student, the system shows the Student Dashboard.
-If the user is a teacher, the system shows the Teacher Dashboard.
+A teacher can view exams, manage exam statuses, and see exams connected to their courses.
+A student can view exams that are available according to the courses they are registered to, and in the future will be able to register for exams.
 
-The project does not use a real backend or real database.
-Instead, we created a mock data file that simulates a database.
-The mock data contains users and courses.
-We also created a MockApiService that simulates API calls and returns data from the mock data file.
+The project is organized into clear layers:
+Models define the data structure.
+Mock Data provides fake data.
+Services contain the logic.
+Pages and Components handle the display.
+App.jsx connects all parts of the system.
 
-Main Features:
+Users
 
-1. Login
-The user can enter email and password.
-The LoginPage sends the email and password to AuthService.
-AuthService checks if the user exists and if the password is correct.
-If the login is successful, the user is saved as the current user.
-If the login fails, the user gets an error message.
+The system has two main user types:
 
-2. Register
-We created a RegisterPage that collects basic user details like full name, email, and role.
-At this stage, the register page is basic and does not fully add a new user to the mock data yet.
-It is prepared for future development.
+1. Teacher
+A teacher can log in and manage exams.
+The teacher can view the exams they are responsible for and change their status.
 
-3. Student Dashboard
-After a student logs in, the system shows the Student Dashboard.
-The page displays the student name and the list of courses that belong to this student.
-The courses are loaded using MockApiService according to the student id.
-
-4. Teacher Dashboard
-After a teacher logs in, the system shows the Teacher Dashboard.
-The page displays the teacher name and the list of courses that the teacher teaches.
-It also shows the number of students in each course.
-
-5. Navigation Menu
-We created a NavigationMenu component.
-The menu allows the user to move between Login and Register.
-If a user is logged in, the menu also shows a Logout button.
-The menu does not decide which page to show by itself.
-It only sends actions to App.jsx, and App.jsx decides what page should be displayed.
-
-6. Logout
-When the user clicks Logout, the system removes the current user from localStorage.
-Then it resets the current user in React state and returns the user to the Login page.
-
-Project Users:
-
-1. Teacher user:
+Example user:
 Email: teacher@test.com
 Password: 123456
-Role: teacher
 
-2. Student user:
+2. Student
+A student can log in and view exams that are available for registration.
+The exams displayed to the student depend on the courses the student belongs to.
+
+Example user:
 Email: student@test.com
 Password: 123456
-Role: student
 
-There are also more student examples in the mock data, such as Maya Levi and Omar Saleh.
+Main Features
 
-Project Pages:
+1. Login
+The user can log in using email and password.
+LoginPage sends the email and password to AuthService.
+AuthService searches for the user in the Mock Data through MockApiService.
+If the user exists and the password is correct, the user is saved as currentUser.
+If the details are wrong, an error message is shown.
 
-1. LoginPage.jsx
-This page shows the login form.
-It contains email and password inputs.
-It uses useState to store the values typed by the user.
-When the form is submitted, it calls AuthService.login.
+2. Register
+There is a basic Register page that prepares the system for future registration.
+At this stage, the page collects basic details such as full name, email, and role.
+Later, it can be extended to add a new user to the system.
 
-2. RegisterPage.jsx
-This page shows a basic register form.
-It contains full name, email, and role fields.
-Currently it only shows a message after submit.
-It will be improved later.
+3. Teacher Dashboard
+After logging in as a teacher, the teacher is moved to the Teacher Dashboard.
+This page displays general information about the teacher and their courses.
 
-3. StudentDashboard.jsx
-This page is shown after a student logs in.
-It receives the current user from App.jsx.
-It uses MockApiService to get the student courses.
+4. Student Dashboard
+After logging in as a student, the student is moved to the Student Dashboard.
+This page displays general information about the student and the courses they are registered to.
 
-4. TeacherDashboard.jsx
-This page is shown after a teacher logs in.
-It receives the current user from App.jsx.
-It uses MockApiService to get the teacher courses.
+5. Teacher Exams Page
+On the Manage Exams page, the teacher can view the exams they manage.
+Each exam displays:
+- exam title
+- exam description
+- exam status
+- number of questions
+- buttons for changing the status
 
-5. NavigationMenu.jsx
-This is a reusable component.
-It shows navigation buttons.
-It receives currentPage, setCurrentPage, currentUser, and onLogout from App.jsx.
+The teacher can change the status of an exam to:
+scheduled
+registration_open
+registration_closed
+completed
 
-6. App.jsx
-This is the main component of the application.
-It manages the main state of the app:
-currentUser and currentPage.
-It decides which page should be displayed.
-It connects the pages, navigation menu, and services together.
+These statuses were chosen because they fit a real exam management system:
+scheduled - the exam is planned
+registration_open - registration for the exam is open
+registration_closed - registration for the exam is closed
+completed - the exam is finished
 
-Project Models:
+6. Student Exams Page
+On the My Exams page, the student can see only exams that are available for registration.
+The system first checks which courses the student is registered to.
+Then it displays only exams that belong to those courses and have the status registration_open.
+
+This page also includes a Register to Exam button.
+At this stage, the button does not perform real registration yet, but it prepares the system for a future exam registration feature.
+
+7. Navigation Menu
+The navigation menu changes according to the user state and role.
+
+If no user is logged in:
+- Login
+- Register
+
+If a student is logged in:
+- Student Dashboard
+- My Exams
+- Logout
+
+If a teacher is logged in:
+- Teacher Dashboard
+- Manage Exams
+- Logout
+
+This way, each user sees only the options that match their role.
+
+Models
 
 1. User.js
-This class represents a general user.
-It has id, fullName, email, password, and role.
-It also has helper methods like isTeacher and isStudent.
+Defines a general user in the system.
+It includes id, fullName, email, password, and role.
+It also includes helper methods such as isTeacher and isStudent.
 
 2. Student.js
-This class extends User.
-A student is a type of user with the role student.
-It also has a courses list.
+Defines a student that extends User.
+A student has a fixed role of student and a list of courses.
 
 3. Teacher.js
-This class extends User.
-A teacher is a type of user with the role teacher.
-It also has a courses list.
+Defines a teacher that extends User.
+A teacher has a fixed role of teacher and a list of courses.
 
 4. Course.js
-This class represents a course.
-It has id, title, description, teacherId, and studentIds.
-It also has a method getStudentCount that returns how many students are in the course.
+Defines a course in the system.
+Each course has id, title, description, teacherId, and studentIds.
+Courses are used to connect teachers, students, and relevant exams.
 
-Project Services:
+5. Question.js
+Defines a question inside an exam.
+Each question has an id, question text, answer options, and the index of the correct answer.
+It includes a getCorrectAnswer method that returns the correct answer according to correctAnswerIndex.
+
+6. Exam.js
+Defines an exam in the system.
+Each exam has id, title, description, courseId, teacherId, status, and a list of questions.
+It includes helper methods that check the exam status:
+isScheduled
+isRegistrationOpen
+isRegistrationClosed
+isCompleted
+
+Mock Data
+
+The mockData.js file simulates a database.
+It includes:
+- users
+- courses
+- exams
+
+The users include example teacher and student accounts.
+The courses connect teachers, students, and course data.
+The exams include example exams, and each exam is connected to a course and a teacher.
+
+Services
 
 1. AuthService.js
-This service is responsible for login, logout, getting the current user, and checking if a user is logged in.
-It uses MockApiService to find users.
-It uses StorageService to save the logged-in user.
-It uses LoggerService to print messages to the console.
+Responsible for login, logout, getting the current user, and checking if a user is logged in.
+It uses MockApiService to find users and StorageService to save the logged-in user.
 
 2. MockApiService.js
-This service simulates API calls.
-It gets the data from mockData.js.
-It can return all users, all courses, find a user by email, find a user by id, get courses by student id, and get courses by teacher id.
+Simulates API calls to the data.
+It returns users and courses, and allows searching for users by email or id.
+It also returns courses by studentId or teacherId.
 
-3. StorageService.js
-This service works with localStorage.
-It saves, gets, and removes data from the browser storage.
-We use it to save the current logged-in user.
+3. ExamService.js
+Responsible for exam-related logic.
+It can:
+- return all exams
+- return exams by teacherId
+- return exams with open registration
+- return available exams for a student according to their courses
+- find an exam by id
+- change exam status
+- format the status for display using formatStatus
 
-4. LoggerService.js
-This service prints messages to the console for developers.
-It has info, warn, and error methods.
-It helps us keep console messages organized.
+4. StorageService.js
+Responsible for saving, reading, and removing data from localStorage.
+It is mainly used to save currentUser so the user can stay logged in after refreshing the page.
 
-5. NotifyService.js
-This service shows messages to the user.
-At this stage, it uses alert.
-Later we can replace it with a nicer notification design.
+5. LoggerService.js
+Responsible for developer messages in the Console.
+It includes info, warn, and error methods.
 
-6. ConfigurationService.js
-This service stores general configuration values.
-For example, it returns the application name and the key used for saving the current user.
+6. NotifyService.js
+Responsible for messages shown to the user.
+At this stage, it uses alert, and later it can be replaced with a better notification design.
 
-Use Cases:
+7. ConfigurationService.js
+Stores general application configuration, such as the app name and the currentUser key in localStorage.
 
-1. Student Login
-The student enters email and password.
-The system checks the details.
-If the details are correct, the student is moved to the Student Dashboard.
-The student can see his courses.
+Use Cases
 
-2. Teacher Login
-The teacher enters email and password.
-The system checks the details.
-If the details are correct, the teacher is moved to the Teacher Dashboard.
-The teacher can see the courses he teaches and the number of students in each course.
+1. Teacher Login
+The teacher logs in with email and password.
+If the details are correct, the system identifies the user as a teacher and moves them to the Teacher Dashboard.
 
-3. Wrong Login
-The user enters wrong email or password.
-The system does not log in the user.
-The user gets an error message.
+2. Student Login
+The student logs in with email and password.
+If the details are correct, the system identifies the user as a student and moves them to the Student Dashboard.
 
-4. Logout
-A logged-in user clicks Logout.
-The system removes the user from localStorage.
-The system returns to the Login page.
+3. Teacher Views Exams
+The teacher opens Manage Exams and sees all exams they are responsible for.
 
-5. Navigation
-The user can move between Login and Register pages using the navigation menu.
-If the user is logged in, the Logout button appears.
+4. Teacher Changes Exam Status
+The teacher can change an exam status to Scheduled, Registration Open, Registration Closed, or Completed.
+After changing the status, the page updates immediately.
 
-How the project works:
+5. Student Views Available Exams
+The student opens My Exams and sees only exams that belong to their courses and are open for registration.
 
-When the application starts, App.jsx checks if there is already a current user saved in localStorage.
-If there is a saved user, it can load the user.
-If there is no saved user, the app starts on the Login page.
+6. Logout
+A logged-in user can click Logout.
+The system removes currentUser from localStorage, resets the current user, and returns to the Login page.
 
-When the user logs in, LoginPage calls AuthService.login.
-AuthService uses MockApiService to search for the user inside mockData.
-If the user exists and the password is correct, AuthService saves the user using StorageService.
-Then LoginPage sends the user back to App.jsx using the onLogin function.
+Current Status of the Project
 
-App.jsx receives the logged-in user.
-It saves the user in currentUser.
-Then it checks the role of the user.
-If the role is teacher, it shows TeacherDashboard.
-If the role is student, it shows StudentDashboard.
+At this stage, the project has a working base for an exam management system:
+- role-based login
+- teacher and student pages
+- mock data
+- models for users, courses, exams, and questions
+- services for Auth, Storage, Logs, Notifications, Mock API, and Exams
+- exam views for teacher and student
+- exam status management
+- clean basic styling
 
-The reason we divided the project into models, data, services, pages, and components is to keep the code organized.
-The pages and components are responsible for the display.
-The services are responsible for the logic.
-The models define the structure of the objects.
-The mock data simulates a database.
-
-This structure makes the project easier to understand, easier to upgrade, and closer to a real React project structure.
+The system does not yet include real exam registration, answer checking, grades, or exam submission.
+These features can be added later.
