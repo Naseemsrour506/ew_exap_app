@@ -59,7 +59,7 @@ function renderPage() {
   }
 
   if (currentPage === 'student' && currentUser) {
-    return <StudentDashboard user={currentUser} />;
+    return <StudentDashboard user={currentUser} onViewExams={() => setCurrentPage('studentExams')} />;
   }
 
   if (currentPage === 'studentExams' && currentUser) {

@@ -1,7 +1,13 @@
 import MockApiService from '../services/MockApiService';
+import ExamService from '../services/ExamService';
 
-function StudentDashboard({ user }) {
+function StudentDashboard({ user, onViewExams }) {
   const courses = MockApiService.getCoursesByStudentId(user.id);
+  
+  const hasOpenExam = (courseId) => {
+    const exams = ExamService.getAvailableExamsForStudent([courseId]);
+    return exams.length > 0;
+  };
 
   return (
     <div className="page-card">
@@ -16,9 +22,21 @@ function StudentDashboard({ user }) {
         <ul>
           {courses.map((course) => (
             <li key={course.id}>
-              <strong>{course.title}</strong>
-              <br />
-              {course.description}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <strong>{course.title}</strong>
+                  <br />
+                  {course.description}
+                </div>
+                {hasOpenExam(course.id) && (
+                  <button 
+                    onClick={onViewExams}
+                    style={{ fontSize: '12px', padding: '6px 12px' }}
+                  >
+                    Go to Exams
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
