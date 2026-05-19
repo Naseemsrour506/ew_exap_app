@@ -1,5 +1,5 @@
 class Exam {
-  constructor(id, title, description, courseId, teacherId, status = 'draft', questions = []) {
+  constructor(id, title, description, courseId, teacherId, status = 'draft', questions = [], maxStudents = 0, registeredCount = 0) {
     this.id = id;
     this.title = title;
     this.description = description;
@@ -7,6 +7,12 @@ class Exam {
     this.teacherId = teacherId;
     this.status = status;
     this.questions = questions;
+    this.maxStudents = maxStudents;
+    this.registeredCount = registeredCount;
+  }
+
+  isFull() {
+    return this.maxStudents > 0 && this.registeredCount >= this.maxStudents;
   }
 
   getQuestionsCount() {

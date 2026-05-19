@@ -1,7 +1,7 @@
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 
-function StudentExamsPage({ user }) {
+function StudentExamsPage({ user, onBeginExam }) {
   const studentCourses = MockApiService.getCoursesByStudentId(user.id);
   const courseIds = studentCourses.map((course) => course.id);
   const exams = ExamService.getAvailableExamsForStudent(courseIds);
@@ -24,11 +24,20 @@ function StudentExamsPage({ user }) {
               <p className="exam-description">{exam.description}</p>
 
               <div className="exam-meta">
-                Questions: {exam.getQuestionsCount()}
+                Questions: {exam.getQuestionsCount()} | 
+                {exam.isFull() ? (
+                  <span style={{ color: '#ff4444', marginLeft: '5px' }}> Exam Full</span>
+                ) : (
+                  <span> {exam.registeredCount}/{exam.maxStudents || '∞'} Students</span>
+                )}
               </div>
 
-              <button>
-                Register to Exam
+              <button 
+                onClick={() => onBeginExam(exam)}
+                disabled={exam.isFull()}
+                style={exam.isFull() ? { backgroundColor: '#ccc', cursor: 'not-allowed' } : {}}
+              >
+                {exam.isFull() ? 'Exam Full' : 'Begin Exam'}
               </button>
             </li>
           ))}

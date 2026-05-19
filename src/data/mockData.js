@@ -51,7 +51,9 @@ export const exams = [
         ['A reusable UI part', 'A database table', 'A CSS file only', 'A server request'],
         0
       ),
-    ]
+    ],
+    30, // maxStudents
+    12  // registeredCount
   ),
 
   new Exam(
@@ -68,7 +70,9 @@ export const exams = [
         ['A single item', 'A new filtered array', 'The first matching item', 'Nothing'],
         1
       ),
-    ]
+    ],
+    20,
+    0
   ),
 
   new Exam(
@@ -85,6 +89,8 @@ export const exams = [
         ['Stores component state', 'Deletes components', 'Creates CSS', 'Runs Git commands'],
         0
       ),
-    ]
+    ],
+    50,
+    50 // Full
   ),
 ];

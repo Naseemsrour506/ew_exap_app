@@ -37,7 +37,7 @@ function TeacherExamsPage({ user }) {
               <p className="exam-description">{exam.description}</p>
 
               <div className="exam-meta">
-                Questions: {exam.getQuestionsCount()}
+                Questions: {exam.getQuestionsCount()} | Students: {exam.registeredCount} / {exam.maxStudents || '∞'}
               </div>
 
               <div className="exam-actions">

@@ -5,6 +5,8 @@ import AuthService from './services/AuthService';
 import ConfigurationService from './services/ConfigurationService';
 import TeacherExamsPage from './pages/TeacherExamsPage';
 import StudentExamsPage from './pages/StudentExamsPage';
+import TakeExamPage from './pages/TakeExamPage';
+import ExamSuccessPage from './pages/ExamSuccessPage';
 import NavigationMenu from './components/NavigationMenu';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -14,6 +16,7 @@ import TeacherDashboard from './pages/TeacherDashboard';
 function App() {
   const [currentUser, setCurrentUser] = useState(AuthService.getCurrentUser());
   const [currentPage, setCurrentPage] = useState('login');
+  const [currentExam, setCurrentExam] = useState(null);
 
   function handleLogin(user) {
     setCurrentUser(user);
@@ -29,6 +32,25 @@ function App() {
     AuthService.logout();
     setCurrentUser(null);
     setCurrentPage('login');
+    setCurrentExam(null);
+  }
+
+  function handleBeginExam(exam) {
+    setCurrentExam(exam);
+    setCurrentPage('takeExam');
+  }
+
+  function handleFinishExam() {
+    setCurrentPage('examSuccess');
+  }
+
+  function handleGoHome() {
+    if (currentUser.role === 'teacher') {
+      setCurrentPage('teacher');
+    } else {
+      setCurrentPage('student');
+    }
+    setCurrentExam(null);
   }
 
 function renderPage() {
@@ -41,7 +63,15 @@ function renderPage() {
   }
 
   if (currentPage === 'studentExams' && currentUser) {
-    return <StudentExamsPage user={currentUser} />;
+    return <StudentExamsPage user={currentUser} onBeginExam={handleBeginExam} />;
+  }
+
+  if (currentPage === 'takeExam' && currentUser && currentExam) {
+    return <TakeExamPage exam={currentExam} onFinish={handleFinishExam} />;
+  }
+
+  if (currentPage === 'examSuccess' && currentUser) {
+    return <ExamSuccessPage onGoHome={handleGoHome} onLogout={handleLogout} />;
   }
 
   if (currentPage === 'teacher' && currentUser) {
@@ -57,12 +87,14 @@ function renderPage() {
     <div className="app">
       <h1>{ConfigurationService.getAppName()}</h1>
 
-      <NavigationMenu
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        currentUser={currentUser}
-        onLogout={handleLogout}
-      />
+      {currentPage !== 'takeExam' && currentPage !== 'examSuccess' && (
+        <NavigationMenu
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+        />
+      )}
 
       {renderPage()}
     </div>

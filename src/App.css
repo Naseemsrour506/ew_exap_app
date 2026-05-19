@@ -199,3 +199,31 @@ li button {
 .exam-actions button {
   margin-bottom: 6px;
 }
+
+.question-block {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 16px;
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background-color 0.2s;
+}
+
+.options label:hover {
+  background-color: #f1f5f9;
+}
+
+.options input[type="radio"] {
+  width: auto;
+  margin: 0;
+}
