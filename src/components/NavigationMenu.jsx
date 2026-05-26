@@ -34,6 +34,13 @@ function NavigationMenu({ currentPage, setCurrentPage, currentUser, onLogout }) 
           >
             My Exams
           </button>
+
+          <button
+            className={currentPage === 'studentGrades' ? 'active' : ''}
+            onClick={() => setCurrentPage('studentGrades')}
+          >
+            My Grades
+          </button>
         </>
       )}
 

@@ -4,7 +4,9 @@ import './App.css';
 import AuthService from './services/AuthService';
 import ConfigurationService from './services/ConfigurationService';
 import TeacherExamsPage from './pages/TeacherExamsPage';
+import CreateExamPage from './pages/CreateExamPage';
 import StudentExamsPage from './pages/StudentExamsPage';
+import StudentGradesPage from './pages/StudentGradesPage';
 import TakeExamPage from './pages/TakeExamPage';
 import ExamSuccessPage from './pages/ExamSuccessPage';
 import NavigationMenu from './components/NavigationMenu';
@@ -66,8 +68,12 @@ function renderPage() {
     return <StudentExamsPage user={currentUser} onBeginExam={handleBeginExam} />;
   }
 
+  if (currentPage === 'studentGrades' && currentUser) {
+    return <StudentGradesPage user={currentUser} />;
+  }
+
   if (currentPage === 'takeExam' && currentUser && currentExam) {
-    return <TakeExamPage exam={currentExam} onFinish={handleFinishExam} />;
+    return <TakeExamPage exam={currentExam} user={currentUser} onFinish={handleFinishExam} />;
   }
 
   if (currentPage === 'examSuccess' && currentUser) {
@@ -79,7 +85,11 @@ function renderPage() {
   }
 
   if (currentPage === 'teacherExams' && currentUser) {
-    return <TeacherExamsPage user={currentUser} />;
+    return <TeacherExamsPage user={currentUser} onOpenCreate={() => setCurrentPage('createExam')} />;
+  }
+
+  if (currentPage === 'createExam' && currentUser) {
+    return <CreateExamPage user={currentUser} onCancel={() => setCurrentPage('teacherExams')} onCreated={() => setCurrentPage('teacherExams')} />;
   }
 
   return <LoginPage onLogin={handleLogin} />;

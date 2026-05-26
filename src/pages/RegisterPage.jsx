@@ -24,8 +24,9 @@ function RegisterPage() {
 
       <form onSubmit={handleRegister}>
         <div className="form-group">
-          <label>Full name</label>
+          <label htmlFor="fullName">Full name</label>
           <input
+            id="fullName"
             type="text"
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
@@ -34,8 +35,9 @@ function RegisterPage() {
         </div>
 
         <div className="form-group">
-          <label>Email</label>
+          <label htmlFor="email">Email</label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -44,8 +46,8 @@ function RegisterPage() {
         </div>
 
         <div className="form-group">
-          <label>Role</label>
-          <select value={role} onChange={(event) => setRole(event.target.value)}>
+          <label htmlFor="role">Role</label>
+          <select id="role" value={role} onChange={(event) => setRole(event.target.value)}>
             <option value="student">Student</option>
             <option value="teacher">Teacher</option>
           </select>

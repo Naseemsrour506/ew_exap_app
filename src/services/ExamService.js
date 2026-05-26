@@ -1,47 +1,130 @@
-import { exams } from '../data/mockData';
+import Exam from '../models/Exam';
+
+const API_URL = "http://localhost:3001/api/exams";
 
 class ExamService {
-  static getAllExams() {
-    return exams;
-  }
-
-  static getExamsByTeacherId(teacherId) {
-    return exams.filter((exam) => exam.teacherId === teacherId);
-  }
-
-  static getRegistrationOpenExams() {
-    return exams.filter((exam) => exam.status === 'registration_open');
-  }
-
-  static getAvailableExamsForStudent(courseIds) {
-    return exams.filter(
-      (exam) =>
-        courseIds.includes(exam.courseId) &&
-        exam.status === 'registration_open'
+  static mapToExam(e) {
+    if (!e) return null;
+    return new Exam(
+      e.id, 
+      e.title, 
+      e.description, 
+      e.courseId, 
+      e.teacherId, 
+      e.status, 
+      e.questions || [], 
+      e.maxStudents || 0, 
+      e.registeredCount || 0
     );
   }
 
-  static getExamById(examId) {
-    return exams.find((exam) => exam.id === examId);
+  static async getAllExams() {
+    try {
+      const response = await fetch(API_URL);
+      const data = await response.json();
+      return data.map(this.mapToExam);
+    } catch (error) {
+      console.error("Error fetching exams:", error);
+      throw error;
+    }
   }
 
-  static changeExamStatus(examId, newStatus) {
-    const exam = exams.find((exam) => exam.id === examId);
+  static async getExamsByTeacherId(teacherId) {
+    const exams = await this.getAllExams();
+    return exams.filter((exam) => exam.teacherId == teacherId);
+  }
+
+  static async getRegistrationOpenExams() {
+    const exams = await this.getAllExams();
+    return exams.filter((exam) => exam.status === "registration_open");
+  }
+
+  static async getAvailableExamsForStudent(courseIds) {
+    const exams = await this.getAllExams();
+    return exams.filter(
+      (exam) =>
+        courseIds.some(id => String(id) === String(exam.courseId)) &&
+        (exam.status === "registration_open" || exam.status === "scheduled")
+    );
+  }
+
+  static async getExamById(examId) {
+    try {
+      const response = await fetch(`${API_URL}/${examId}`);
+      if (!response.ok) {
+        return null;
+      }
+      const data = await response.json();
+      return this.mapToExam(data);
+    } catch (error) {
+      console.error(`Error fetching exam ${examId}:`, error);
+      return null;
+    }
+  }
+
+  static async createExam(examData) {
+    const newExamData = {
+      ...examData,
+      questions: examData.questions || [],
+      status: examData.status || "draft",
+      registeredCount: examData.registeredCount || 0,
+    };
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newExamData),
+    });
+
+    const data = await response.json();
+    return this.mapToExam(data);
+  }
+
+  static async updateExam(examId, examData) {
+    const response = await fetch(`${API_URL}/${examId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(examData),
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = await response.json();
+    return this.mapToExam(data);
+  }
+
+  static async deleteExam(examId) {
+    const response = await fetch(`${API_URL}/${examId}`, {
+      method: "DELETE",
+    });
+
+    return response.ok;
+  }
+
+  static async changeExamStatus(examId, newStatus) {
+    const exam = await this.getExamById(examId);
 
     if (!exam) {
       return null;
     }
 
     exam.status = newStatus;
-    return exam;
+    return this.updateExam(examId, exam);
   }
 
   static formatStatus(status) {
     const statusLabels = {
-      scheduled: 'Scheduled',
-      registration_open: 'Registration Open',
-      registration_closed: 'Registration Closed',
-      completed: 'Completed',
+      draft: "Draft",
+      scheduled: "Scheduled",
+      registration_open: "Registration Open",
+      registration_closed: "Registration Closed",
+      completed: "Completed",
     };
 
     return statusLabels[status] || status;

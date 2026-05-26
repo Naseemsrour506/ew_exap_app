@@ -26,8 +26,9 @@ function LoginPage({ onLogin }) {
 
       <form onSubmit={handleLogin}>
         <div className="form-group">
-          <label>Email</label>
+          <label htmlFor="email">Email</label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -36,8 +37,9 @@ function LoginPage({ onLogin }) {
         </div>
 
         <div className="form-group">
-          <label>Password</label>
+          <label htmlFor="password">Password</label>
           <input
+            id="password"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
