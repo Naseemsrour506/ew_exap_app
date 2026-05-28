@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import ExamService from '../ExamService';
 
 describe('ExamService', () => {
-  it('should filter exams by teacher ID', () => {
+  it('should filter exams by teacher ID', async () => {
     const teacherId = 1;
-    const exams = ExamService.getExamsByTeacherId(teacherId);
+    const exams = await ExamService.getExamsByTeacherId(teacherId);
     
     // Check if all returned exams belong to this teacher
     const allBelongToTeacher = exams.every(exam => exam.teacherId === teacherId);
