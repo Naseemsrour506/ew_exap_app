@@ -1,36 +1,84 @@
+import { useState, useEffect } from 'react';
 import ResultService from '../services/ResultService';
-import ExamService from '../services/ExamService';
 
 function StudentGradesPage({ user }) {
-  const results = ResultService.getResultsByStudentId(user.id);
+  const [results, setResults] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const getExamTitle = (examId) => {
-    const exam = ExamService.getExamById(examId);
-    return exam ? exam.title : 'Unknown Exam';
-  };
+  useEffect(() => {
+    async function loadResults() {
+      try {
+        setIsLoading(true);
+        const data = await ResultService.getResultsByStudentId(user.id);
+        setResults(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Error loading results:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadResults();
+  }, [user.id]);
+
+  if (isLoading) return <div className="page-card"><p>Loading your grades...</p></div>;
 
   return (
     <div className="page-card">
-      <h2>Your Grades & Feedback</h2>
+      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+        <h2>Your Performance</h2>
+        <p style={{ color: '#64748b' }}>Review your scores and feedback for completed exams.</p>
+      </div>
       
       {results.length === 0 ? (
-        <p>You haven't completed any exams yet.</p>
+        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
+          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>You haven't completed any exams yet.</p>
+        </div>
       ) : (
-        <ul className="exam-list">
-          {results.map((result) => (
-            <li key={result.id} className="exam-item">
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <strong>{getExamTitle(result.examId)}</strong>
-                <span>{new Date(result.date).toLocaleDateString()}</span>
+        <div className="grades-list">
+          {results.map((result) => {
+            const percentage = Math.round((result.score / result.totalQuestions) * 100);
+            const isPassing = percentage >= 60;
+
+            return (
+              <div key={result.id} className="exam-item" style={{ marginBottom: '20px', padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+                  <div>
+                    <h3 style={{ margin: '0 0 5px 0', fontSize: '1.25rem' }}>{result.examTitle || 'Exam Result'}</h3>
+                    <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Completed on: {new Date(result.date).toLocaleDateString()}</span>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: '800', color: isPassing ? '#10b981' : '#ef4444' }}>
+                      {percentage}%
+                    </div>
+                    <span style={{ fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', color: isPassing ? '#10b981' : '#ef4444' }}>
+                      {isPassing ? 'Passed' : 'Needs Improvement'}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '15px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '5px' }}>
+                    <span>Score: <strong>{result.score} / {result.totalQuestions}</strong></span>
+                  </div>
+                  <div style={{ width: '100%', height: '8px', background: '#f1f5f9', borderRadius: '4px', overflow: 'hidden' }}>
+                    <div style={{ 
+                      width: `${percentage}%`, 
+                      height: '100%', 
+                      background: isPassing ? '#10b981' : '#ef4444',
+                      transition: 'width 0.5s ease-out'
+                    }}></div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#f8fafc', padding: '15px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                  <p style={{ margin: 0, fontSize: '0.9rem', color: '#4b5563' }}>
+                    <strong>Feedback:</strong> {result.feedback}
+                  </p>
+                </div>
               </div>
-              <div style={{ marginTop: '10px' }}>
-                <p>Score: <strong>{result.score} / {result.totalQuestions}</strong></p>
-                <p>Grade: <strong>{Math.round((result.score / result.totalQuestions) * 100)}%</strong></p>
-                <p>Feedback: <em>{result.feedback}</em></p>
-              </div>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       )}
     </div>
   );

@@ -8,7 +8,7 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-// In-memory data with initial sample exams
+// In-memory data
 let exams = [
   {
     id: "1",
@@ -78,14 +78,25 @@ let exams = [
   }
 ];
 
-// API Routes
+let results = [
+  {
+    id: 1,
+    studentId: 2,
+    examId: "1",
+    examTitle: "React Basics Exam",
+    studentName: "Naseem Srour",
+    score: 2,
+    totalQuestions: 2,
+    date: new Date().toISOString(),
+    feedback: "Great job!"
+  }
+];
 
-// GET /api/exams - returns all exams as JSON.
+// API Routes for Exams
 app.get("/api/exams", (req, res) => {
   res.json(exams);
 });
 
-// GET /api/exams/:id - returns one exam by id.
 app.get("/api/exams/:id", (req, res) => {
   const exam = exams.find((e) => e.id === req.params.id);
   if (!exam) {
@@ -94,7 +105,6 @@ app.get("/api/exams/:id", (req, res) => {
   res.json(exam);
 });
 
-// POST /api/exams - creates a new exam object.
 app.post("/api/exams", (req, res) => {
   const newExam = {
     ...req.body,
@@ -104,30 +114,49 @@ app.post("/api/exams", (req, res) => {
   res.status(201).json(newExam);
 });
 
-// PUT /api/exams/:id - updates an existing exam by id.
 app.put("/api/exams/:id", (req, res) => {
   const index = exams.findIndex((e) => e.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ message: "Exam not found" });
   }
-  
-  exams[index] = {
-    ...req.body,
-    id: req.params.id, // keep the same id
-  };
-  
+  exams[index] = { ...req.body, id: req.params.id };
   res.json(exams[index]);
 });
 
-// DELETE /api/exams/:id - deletes an exam by id.
 app.delete("/api/exams/:id", (req, res) => {
   const index = exams.findIndex((e) => e.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ message: "Exam not found" });
   }
-  
   exams.splice(index, 1);
   res.json({ message: "Exam deleted successfully" });
+});
+
+// API Routes for Results
+app.get("/api/results", (req, res) => {
+  let filteredResults = results;
+  
+  if (req.query.studentId) {
+    filteredResults = filteredResults.filter(r => String(r.studentId) === String(req.query.studentId));
+  }
+  
+  if (req.query.teacherId) {
+    // Find exams created by this teacher
+    const teacherExamIds = exams.filter(e => String(e.teacherId) === String(req.query.teacherId)).map(e => e.id);
+    filteredResults = filteredResults.filter(r => teacherExamIds.includes(r.examId));
+  }
+
+  res.json(filteredResults);
+});
+
+app.post("/api/results", (req, res) => {
+  const newResult = {
+    ...req.body,
+    id: Date.now(),
+    date: new Date().toISOString()
+  };
+  results.push(newResult);
+  res.status(201).json(newResult);
 });
 
 app.listen(PORT, () => {

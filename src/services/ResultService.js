@@ -1,27 +1,51 @@
-const results = [];
+const API_URL = "http://localhost:3001/api/results";
 
 class ResultService {
-  static saveResult(studentId, examId, score, totalQuestions, answers) {
+  static async saveResult(studentId, examId, score, totalQuestions, answers, studentName, examTitle) {
     const result = {
-      id: results.length + 1,
       studentId,
       examId,
       score,
       totalQuestions,
       answers,
-      date: new Date().toISOString(),
+      studentName,
+      examTitle,
       feedback: score / totalQuestions >= 0.6 ? 'Great job!' : 'Keep practicing!'
     };
-    results.push(result);
-    return result;
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(result),
+      });
+      return await response.json();
+    } catch (error) {
+      console.error("Error saving result:", error);
+      throw error;
+    }
   }
 
-  static getResultsByStudentId(studentId) {
-    return results.filter(r => r.studentId === studentId);
+  static async getResultsByStudentId(studentId) {
+    try {
+      const response = await fetch(`${API_URL}?studentId=${studentId}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching student results:", error);
+      return [];
+    }
   }
 
-  static getResultForStudentAndExam(studentId, examId) {
-    return results.find(r => r.studentId === studentId && r.examId === examId);
+  static async getResultsByTeacherId(teacherId) {
+    try {
+      const response = await fetch(`${API_URL}?teacherId=${teacherId}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching teacher results:", error);
+      return [];
+    }
   }
 }
 

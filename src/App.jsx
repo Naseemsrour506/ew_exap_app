@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import StudentDashboard from './pages/StudentDashboard';
 import TeacherDashboard from './pages/TeacherDashboard';
+import TeacherGradesPage from './pages/TeacherGradesPage';
 
 function App() {
   const [currentUser, setCurrentUser] = useState(AuthService.getCurrentUser());
@@ -90,6 +91,10 @@ function renderPage() {
 
   if (currentPage === 'createExam' && currentUser) {
     return <CreateExamPage user={currentUser} onCancel={() => setCurrentPage('teacherExams')} onCreated={() => setCurrentPage('teacherExams')} />;
+  }
+
+  if (currentPage === 'teacherGrades' && currentUser) {
+    return <TeacherGradesPage user={currentUser} />;
   }
 
   return <LoginPage onLogin={handleLogin} />;

@@ -32,42 +32,49 @@ function StudentDashboard({ user, onViewExams }) {
   }, [user.id]);
 
   const hasOpenExam = (courseId) => {
-    return coursesWithExams.includes(courseId);
+    return coursesWithExams.some(id => String(id) === String(courseId));
   };
 
   if (isLoading) return <div className="page-card"><p>Loading dashboard...</p></div>;
 
   return (
     <div className="page-card">
-      <h2>Student Dashboard</h2>
-      <p>Welcome, {user.fullName}</p>
+      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+        <h2>Student Dashboard</h2>
+        <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong>! Here's an overview of your courses.</p>
+      </div>
 
-      <h3>Your Courses</h3>
+      <h3 style={{ marginBottom: '20px' }}>Your Enrolled Courses</h3>
 
       {courses.length === 0 ? (
-        <p>No courses found.</p>
+        <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
+          <p>You are not enrolled in any courses yet.</p>
+        </div>
       ) : (
-        <ul>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
           {courses.map((course) => (
-            <li key={course.id}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <strong>{course.title}</strong>
-                  <br />
-                  {course.description}
-                </div>
+            <div key={course.id} className="course-card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div style={{ flex: 1 }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '1.2rem' }}>{course.title}</h4>
+                <p style={{ fontSize: '0.9rem', color: '#64748b', margin: '0 0 20px 0' }}>{course.description}</p>
+              </div>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '15px', marginTop: 'auto' }}>
+                <span style={{ fontSize: '0.8rem', color: '#4f46e5', fontWeight: '700' }}>
+                  {hasOpenExam(course.id) ? '● Exams Available' : 'No Open Exams'}
+                </span>
                 {hasOpenExam(course.id) && (
                   <button 
                     onClick={onViewExams}
-                    style={{ fontSize: '12px', padding: '6px 12px' }}
+                    style={{ padding: '6px 16px', fontSize: '0.8rem' }}
                   >
                     Go to Exams
                   </button>
                 )}
               </div>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

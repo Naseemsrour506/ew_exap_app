@@ -23,12 +23,7 @@ function TeacherDashboard({ user }) {
       setIsLoading(true);
       setError(null);
       const data = await ExamService.getExamsByTeacherId(user.id);
-      if (Array.isArray(data)) {
-        setExams(data);
-      } else {
-        setExams([]);
-        console.warn("Exams data is not an array:", data);
-      }
+      setExams(Array.isArray(data) ? data : []);
     } catch (err) {
       setError("Failed to load exams. Please make sure the backend server is running on port 3001.");
       console.error("TeacherDashboard loadExams error:", err);
@@ -75,6 +70,17 @@ function TeacherDashboard({ user }) {
     }
   };
 
+  const handleExport = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exams, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", "my_exams.json");
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+    NotifyService.info("Exams exported to JSON");
+  };
+
   const getCourseTitle = (courseId) => {
     try {
       const allCourses = MockApiService.getCourses();
@@ -89,207 +95,118 @@ function TeacherDashboard({ user }) {
   if (isLoading) return <div className="page-card"><p>Loading dashboard...</p></div>;
   if (error) return (
     <div className="page-card">
-      <p className="error-message" style={{color: 'red'}}>{error}</p>
+      <p style={{color: 'red'}}>{error}</p>
       <button onClick={loadExams} style={{marginTop: '10px'}}>Retry</button>
     </div>
   );
 
-  // Stats calculation after loading check
-  const safeExams = Array.isArray(exams) ? exams : [];
   const stats = {
-    total: safeExams.length,
-    draft: safeExams.filter(e => e.status === 'draft').length,
-    open: safeExams.filter(e => e.status === 'registration_open').length,
-    completed: safeExams.filter(e => e.status === 'completed').length,
+    total: exams.length,
+    draft: exams.filter(e => e.status === 'draft').length,
+    open: exams.filter(e => e.status === 'registration_open').length,
+    completed: exams.filter(e => e.status === 'completed').length,
   };
 
   const courses = MockApiService.getCoursesByTeacherId(user.id) || [];
 
   return (
     <div className="page-card">
-      {editingExam ? (
-        <div className="edit-form">
-          <h2>Edit Exam: {editingExam.title}</h2>
-          <form onSubmit={handleUpdate}>
-            <div className="form-group">
-              <label>Title</label>
-              <input 
-                type="text" 
-                value={editingExam.title || ''} 
-                onChange={(e) => setEditingExam({...editingExam, title: e.target.value})}
-                required 
-              />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-              <div className="form-group">
-                <label>Date</label>
-                <input 
-                  type="date" 
-                  value={editingExam.date || ''} 
-                  onChange={(e) => setEditingExam({...editingExam, date: e.target.value})}
-                  required 
-                />
-              </div>
-              <div className="form-group">
-                <label>Duration (mins)</label>
-                <input 
-                  type="number" 
-                  value={editingExam.duration || ''} 
-                  onChange={(e) => setEditingExam({...editingExam, duration: e.target.value})}
-                  required 
-                />
-              </div>
-            </div>
-            <div className="form-group">
-              <label>Location</label>
-              <input 
-                type="text" 
-                value={editingExam.location || ''} 
-                onChange={(e) => setEditingExam({...editingExam, location: e.target.value})}
-                required 
-              />
-            </div>
-            <div className="form-group">
-              <label>Status</label>
-              <select 
-                value={editingExam.status || 'draft'} 
-                onChange={(e) => setEditingExam({...editingExam, status: e.target.value})}
-              >
-                <option value="draft">Draft</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="registration_open">Open</option>
-                <option value="registration_closed">Closed</option>
-                <option value="completed">Completed</option>
-              </select>
-            </div>
-            <div className="form-group">
-              <label>Description</label>
-              <textarea 
-                value={editingExam.description || ''} 
-                onChange={(e) => setEditingExam({...editingExam, description: e.target.value})}
-                required 
-                style={{ width: '100%', minHeight: '80px', padding: '8px' }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-              <button type="submit" style={{ backgroundColor: '#3b82f6' }}>Update Exam</button>
-              <button type="button" onClick={() => setEditingExam(null)} style={{ backgroundColor: '#6b7280' }}>Cancel</button>
-            </div>
-          </form>
-        </div>
-      ) : (
-        <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+        <div>
           <h2>Teacher Dashboard</h2>
-          <p>Welcome back, <strong>{user.fullName}</strong></p>
+          <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong></p>
+        </div>
+        <button onClick={handleExport} className="secondary">Export to JSON</button>
+      </div>
 
-          {/* Summary Section */}
-          <div className="summary-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '15px', marginBottom: '30px' }}>
-            <div className="stat-card" style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', backgroundColor: '#f8fafc' }}>
-              <h3>{stats.total}</h3>
-              <p>Total Exams</p>
-            </div>
-            <div className="stat-card" style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', backgroundColor: '#fff7ed' }}>
-              <h3>{stats.draft}</h3>
-              <p>Drafts</p>
-            </div>
-            <div className="stat-card" style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', backgroundColor: '#f0fdf4' }}>
-              <h3>{stats.open}</h3>
-              <p>Open Registration</p>
-            </div>
-            <div className="stat-card" style={{ padding: '15px', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', backgroundColor: '#f1f5f9' }}>
-              <h3>{stats.completed}</h3>
-              <p>Completed</p>
+      {/* Summary Section */}
+      <div className="summary-grid">
+        <div className="stat-card">
+          <h3>{stats.total}</h3>
+          <p>Total Exams</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
+          <h3>{stats.draft}</h3>
+          <p>Drafts</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
+          <h3>{stats.open}</h3>
+          <p>Open</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #64748b' }}>
+          <h3>{stats.completed}</h3>
+          <p>Completed</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h3>Recent Exams</h3>
+        <button onClick={() => window.location.hash = '#manage'} className="secondary" style={{ fontSize: '0.8rem' }}>View All</button>
+      </div>
+
+      {exams.length === 0 ? (
+        <p style={{ padding: '40px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
+          You haven't created any exams yet.
+        </p>
+      ) : (
+        <div className="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Course</th>
+                <th>Status</th>
+                <th>Reg.</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {exams.slice(0, 5).map(exam => (
+                <tr key={exam.id}>
+                  <td style={{ fontWeight: '600' }}>{exam.title}</td>
+                  <td>{getCourseTitle(exam.courseId)}</td>
+                  <td>
+                    <span className={`status-badge status-${exam.status}`}>
+                      {ExamService.formatStatus(exam.status)}
+                    </span>
+                  </td>
+                  <td><strong>{exam.registeredCount || 0}</strong></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button 
+                        onClick={() => handleEdit(exam)}
+                        style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#3b82f6' }}
+                      >
+                        Edit
+                      </button>
+                      <button 
+                        onClick={() => handleDelete(exam.id)}
+                        className="danger"
+                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                      >
+                        Del
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h3 style={{ marginTop: '40px' }}>Your Courses</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>
+        {courses.map((course) => (
+          <div key={course.id} className="course-card">
+            <h4 style={{ margin: '0 0 8px 0' }}>{course.title}</h4>
+            <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 15px 0' }}>{course.description}</p>
+            <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#4f46e5' }}>
+              {course.getStudentCount ? course.getStudentCount() : 0} Students Enrolled
             </div>
           </div>
-
-          <h3>Your Exams</h3>
-          {safeExams.length === 0 ? (
-            <p style={{ padding: '20px', border: '1px dashed #ccc', borderRadius: '8px', textAlign: 'center' }}>
-              You haven't created any exams yet.
-            </p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid #eee', textAlign: 'left' }}>
-                    <th style={{ padding: '12px 10px' }}>Title</th>
-                    <th style={{ padding: '12px 10px' }}>Course</th>
-                    <th style={{ padding: '12px 10px' }}>Date</th>
-                    <th style={{ padding: '12px 10px' }}>Status</th>
-                    <th style={{ padding: '12px 10px' }}>Reg.</th>
-                    <th style={{ padding: '12px 10px' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {safeExams.map(exam => (
-                    <tr key={exam.id} style={{ borderBottom: '1px solid #f9f9f9' }}>
-                      <td style={{ padding: '10px' }}>{exam.title}</td>
-                      <td style={{ padding: '10px' }}>{getCourseTitle(exam.courseId)}</td>
-                      <td style={{ padding: '10px' }}>{exam.date || 'TBD'}</td>
-                      <td style={{ padding: '10px' }}>
-                        <span className={`status-badge status-${exam.status}`} style={{
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                          fontSize: '0.8em',
-                          fontWeight: 'bold',
-                          backgroundColor: exam.status === 'registration_open' ? '#dcfce7' : 
-                                           exam.status === 'draft' ? '#ffedd5' : 
-                                           exam.status === 'completed' ? '#f1f5f9' : '#e2e8f0'
-                        }}>
-                          {ExamService.formatStatus(exam.status)}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px' }}>{exam.registeredCount || 0}</td>
-                      <td style={{ padding: '10px' }}>
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                          <button 
-                            onClick={() => handleEdit(exam)}
-                            style={{ backgroundColor: '#3b82f6', padding: '4px 8px', fontSize: '0.8em' }}
-                          >
-                            Edit
-                          </button>
-                          <select 
-                            value={exam.status} 
-                            onChange={(e) => handleStatusChange(exam.id, e.target.value)}
-                            style={{ padding: '4px', borderRadius: '4px', fontSize: '0.8em' }}
-                          >
-                            <option value="draft">Draft</option>
-                            <option value="scheduled">Scheduled</option>
-                            <option value="registration_open">Open</option>
-                            <option value="registration_closed">Closed</option>
-                            <option value="completed">Completed</option>
-                          </select>
-                          <button 
-                            onClick={() => handleDelete(exam.id)}
-                            style={{ backgroundColor: '#ef4444', padding: '4px 8px', fontSize: '0.8em' }}
-                          >
-                            Del
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <h3 style={{ marginTop: '40px' }}>Your Courses</h3>
-          {courses.length === 0 ? (
-            <p>No courses assigned.</p>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '15px' }}>
-              {courses.map((course) => (
-                <div key={course.id} style={{ padding: '15px', border: '1px solid #eee', borderRadius: '8px' }}>
-                  <strong>{course.title}</strong>
-                  <p style={{ fontSize: '0.8em', color: '#666', margin: '5px 0' }}>{course.description}</p>
-                  <div style={{ fontSize: '0.8em', fontWeight: 'bold' }}>Students: {course.getStudentCount ? course.getStudentCount() : 0}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+        ))}
+      </div>
     </div>
   );
 }

@@ -65,7 +65,7 @@ function CreateExamPage({ user, onCancel, onCreated }) {
       setIsSubmitting(true);
       await ExamService.createExam({
         ...examData,
-        courseId: parseInt(examData.courseId),
+        courseId: String(examData.courseId), // Ensure courseId is handled as a string for consistency
         teacherId: user.id,
         registeredCount: 0
       });
@@ -80,17 +80,20 @@ function CreateExamPage({ user, onCancel, onCreated }) {
   };
 
   return (
-    <div className="page-card">
-      <h2>Create New Exam</h2>
+    <div className="page-card" style={{ maxWidth: '900px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+        <h2>Create New Exam</h2>
+        <p style={{ color: '#64748b' }}>Design your exam and add questions for your students.</p>
+      </div>
       
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
           <div>
             <div className="form-group">
-              <label htmlFor="title">Exam Title</label>
+              <label>Exam Title</label>
               <input 
-                id="title"
                 type="text" 
+                placeholder="e.g. Final Midterm"
                 value={examData.title} 
                 onChange={(e) => setExamData({...examData, title: e.target.value})}
                 required 
@@ -98,9 +101,8 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="courseId">Course</label>
+              <label>Course</label>
               <select 
-                id="courseId"
                 value={examData.courseId} 
                 onChange={(e) => setExamData({...examData, courseId: e.target.value})}
               >
@@ -111,23 +113,11 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="date">Date</label>
+              <label>Exam Date</label>
               <input 
-                id="date"
                 type="date" 
                 value={examData.date} 
                 onChange={(e) => setExamData({...examData, date: e.target.value})}
-                required 
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="duration">Duration (minutes)</label>
-              <input 
-                id="duration"
-                type="number" 
-                value={examData.duration} 
-                onChange={(e) => setExamData({...examData, duration: e.target.value})}
                 required 
               />
             </div>
@@ -135,10 +125,21 @@ function CreateExamPage({ user, onCancel, onCreated }) {
 
           <div>
             <div className="form-group">
-              <label htmlFor="location">Location</label>
+              <label>Duration (minutes)</label>
               <input 
-                id="location"
+                type="number" 
+                placeholder="e.g. 90"
+                value={examData.duration} 
+                onChange={(e) => setExamData({...examData, duration: e.target.value})}
+                required 
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Location</label>
+              <input 
                 type="text" 
+                placeholder="e.g. Room 302 or Online"
                 value={examData.location} 
                 onChange={(e) => setExamData({...examData, location: e.target.value})}
                 required 
@@ -146,53 +147,49 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="status">Initial Status</label>
-              <select 
-                id="status"
-                value={examData.status} 
-                onChange={(e) => setExamData({...examData, status: e.target.value})}
-              >
-                <option value="draft">Draft</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="registration_open">Registration Open</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="description">Description</label>
-              <textarea 
-                id="description"
-                value={examData.description} 
-                onChange={(e) => setExamData({...examData, description: e.target.value})}
+              <label>Max Students</label>
+              <input 
+                type="number" 
+                value={examData.maxStudents} 
+                onChange={(e) => setExamData({...examData, maxStudents: parseInt(e.target.value)})}
                 required 
-                style={{ width: '100%', minHeight: '100px', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
               />
             </div>
           </div>
         </div>
 
-        <div style={{ marginTop: '30px', border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#f9fafb' }}>
-          <h4>Add Questions</h4>
-          <p style={{ fontSize: '0.9em', color: '#666' }}>Current questions in exam: {examData.questions.length}</p>
+        <div className="form-group">
+          <label>Description</label>
+          <textarea 
+            value={examData.description} 
+            onChange={(e) => setExamData({...examData, description: e.target.value})}
+            required 
+            placeholder="What should students know about this exam?"
+            style={{ width: '100%', minHeight: '80px' }}
+          />
+        </div>
+
+        <div style={{ marginTop: '30px', border: '1px solid var(--border-color)', padding: '25px', borderRadius: '16px', backgroundColor: '#f8fafc' }}>
+          <h4 style={{ margin: '0 0 15px 0' }}>Add Questions ({examData.questions.length} added)</h4>
           
           <div className="form-group">
-            <label htmlFor="questionText">Question Text</label>
+            <label>Question Text</label>
             <input 
-              id="questionText"
               type="text" 
+              placeholder="Enter your question here..."
               value={currentQuestion.text} 
               onChange={(e) => setCurrentQuestion({...currentQuestion, text: e.target.value})}
             />
           </div>
           
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
             {currentQuestion.options.map((opt, idx) => (
-              <div key={idx} className="form-group">
-                <label htmlFor={`opt-${idx}`}>Option {idx + 1}</label>
+              <div key={idx} className="form-group" style={{ marginBottom: '10px' }}>
+                <label style={{ fontSize: '0.8rem' }}>Option {idx + 1}</label>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <input 
-                    id={`opt-${idx}`}
                     type="text" 
+                    placeholder={`Option ${idx + 1}`}
                     value={opt} 
                     onChange={(e) => {
                       const newOpts = [...currentQuestion.options];
@@ -202,7 +199,7 @@ function CreateExamPage({ user, onCancel, onCreated }) {
                   />
                   <input 
                     type="radio" 
-                    name="correct" 
+                    name="correct-q-new" 
                     checked={currentQuestion.correctAnswerIndex === idx}
                     onChange={() => setCurrentQuestion({...currentQuestion, correctAnswerIndex: idx})}
                     style={{ width: 'auto' }}
@@ -212,16 +209,16 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             ))}
           </div>
           
-          <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#3b82f6', marginTop: '10px' }}>
-            Add Question to List
+          <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#6366f1', marginTop: '10px', width: '100%' }}>
+            + Add Question to Exam
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', marginTop: '30px' }}>
-          <button type="submit" disabled={isSubmitting} style={{ backgroundColor: '#10b981' }}>
+        <div style={{ display: 'flex', gap: '15px', marginTop: '40px' }}>
+          <button type="submit" disabled={isSubmitting} style={{ flex: 2, backgroundColor: '#10b981' }}>
             {isSubmitting ? 'Creating...' : 'Create Exam'}
           </button>
-          <button type="button" onClick={onCancel} style={{ backgroundColor: '#6b7280' }}>Cancel</button>
+          <button type="button" onClick={onCancel} className="secondary" style={{ flex: 1 }}>Cancel</button>
         </div>
       </form>
     </div>

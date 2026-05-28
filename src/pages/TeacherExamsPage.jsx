@@ -2,12 +2,17 @@ import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 import NotifyService from '../services/NotifyService';
+import Question from '../models/Question';
 
 function TeacherExamsPage({ user, onOpenCreate }) {
   const [exams, setExams] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
+  
+  // Search and Filter states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
     if (user && user.id) {
@@ -53,6 +58,22 @@ function TeacherExamsPage({ user, onOpenCreate }) {
     }
   };
 
+  const handleDuplicate = async (exam) => {
+    try {
+      const { id, ...duplicateData } = exam;
+      await ExamService.createExam({
+        ...duplicateData,
+        title: `${exam.title} (Copy)`,
+        status: 'draft',
+        registeredCount: 0
+      });
+      NotifyService.success("Exam duplicated as draft");
+      await loadExams();
+    } catch (err) {
+      NotifyService.error("Failed to duplicate exam");
+    }
+  };
+
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
@@ -65,6 +86,34 @@ function TeacherExamsPage({ user, onOpenCreate }) {
     }
   };
 
+  const handleAddQuestion = () => {
+    const newQuestion = new Question(Date.now(), '', ['', '', '', ''], 0);
+    setEditingExam({
+      ...editingExam,
+      questions: [...(editingExam.questions || []), newQuestion]
+    });
+  };
+
+  const handleRemoveQuestion = (idx) => {
+    const newQuestions = [...editingExam.questions];
+    newQuestions.splice(idx, 1);
+    setEditingExam({ ...editingExam, questions: newQuestions });
+  };
+
+  const updateQuestion = (idx, field, value) => {
+    const newQuestions = [...editingExam.questions];
+    newQuestions[idx] = { ...newQuestions[idx], [field]: value };
+    setEditingExam({ ...editingExam, questions: newQuestions });
+  };
+
+  const updateOption = (qIdx, optIdx, value) => {
+    const newQuestions = [...editingExam.questions];
+    const newOptions = [...newQuestions[qIdx].options];
+    newOptions[optIdx] = value;
+    newQuestions[qIdx] = { ...newQuestions[qIdx], options: newOptions };
+    setEditingExam({ ...editingExam, questions: newQuestions });
+  };
+
   const getCourseName = (courseId) => {
     try {
       const course = MockApiService.getCourses().find(c => String(c.id) === String(courseId));
@@ -74,10 +123,16 @@ function TeacherExamsPage({ user, onOpenCreate }) {
     }
   };
 
+  const filteredExams = exams.filter(exam => {
+    const matchesSearch = exam.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || exam.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
   if (isLoading) return <div className="page-card"><p>Loading exams...</p></div>;
   if (error) return (
     <div className="page-card">
-      <p className="error-message" style={{color: 'red'}}>{error}</p>
+      <p style={{color: 'red'}}>{error}</p>
       <button onClick={loadExams} style={{marginTop: '10px'}}>Retry</button>
     </div>
   );
@@ -85,19 +140,39 @@ function TeacherExamsPage({ user, onOpenCreate }) {
   return (
     <div className="page-card">
       {editingExam ? (
-        <div className="edit-form">
-          <h2>Edit Exam: {editingExam.title}</h2>
+        <div className="edit-form" style={{ maxWidth: '800px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <h2>Edit Exam</h2>
+            <button onClick={() => setEditingExam(null)} className="secondary">Back to List</button>
+          </div>
+          
           <form onSubmit={handleUpdate}>
-            <div className="form-group">
-              <label>Title</label>
-              <input 
-                type="text" 
-                value={editingExam.title || ''} 
-                onChange={(e) => setEditingExam({...editingExam, title: e.target.value})}
-                required 
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div className="form-group">
+                <label>Title</label>
+                <input 
+                  type="text" 
+                  value={editingExam.title || ''} 
+                  onChange={(e) => setEditingExam({...editingExam, title: e.target.value})}
+                  required 
+                />
+              </div>
+              <div className="form-group">
+                <label>Status</label>
+                <select 
+                  value={editingExam.status || 'draft'} 
+                  onChange={(e) => setEditingExam({...editingExam, status: e.target.value})}
+                >
+                  <option value="draft">Draft</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="registration_open">Registration Open</option>
+                  <option value="registration_closed">Registration Closed</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
               <div className="form-group">
                 <label>Date</label>
                 <input 
@@ -116,22 +191,95 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                   required 
                 />
               </div>
+              <div className="form-group">
+                <label>Location</label>
+                <input 
+                  type="text" 
+                  value={editingExam.location || ''} 
+                  onChange={(e) => setEditingExam({...editingExam, location: e.target.value})}
+                  required 
+                />
+              </div>
             </div>
+
             <div className="form-group">
-              <label>Location</label>
-              <input 
-                type="text" 
-                value={editingExam.location || ''} 
-                onChange={(e) => setEditingExam({...editingExam, location: e.target.value})}
+              <label>Description</label>
+              <textarea 
+                value={editingExam.description || ''} 
+                onChange={(e) => setEditingExam({...editingExam, description: e.target.value})}
                 required 
+                style={{ width: '100%', minHeight: '80px' }}
               />
             </div>
-            <div className="form-group">
-              <label>Status</label>
-              <select 
-                value={editingExam.status || 'draft'} 
-                onChange={(e) => setEditingExam({...editingExam, status: e.target.value})}
-              >
+
+            <div style={{ marginTop: '30px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                <h3>Questions ({editingExam.questions?.length || 0})</h3>
+                <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#10b981', padding: '6px 12px' }}>+ Add Question</button>
+              </div>
+
+              {editingExam.questions?.map((q, qIdx) => (
+                <div key={qIdx} style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', marginBottom: '15px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginBottom: '10px' }}>
+                    <input 
+                      type="text" 
+                      placeholder="Question text"
+                      value={q.text}
+                      onChange={(e) => updateQuestion(qIdx, 'text', e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                    <button type="button" onClick={() => handleRemoveQuestion(qIdx)} className="danger" style={{ padding: '6px 12px' }}>Remove</button>
+                  </div>
+                  
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    {q.options.map((opt, oIdx) => (
+                      <div key={oIdx} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <input 
+                          type="text" 
+                          placeholder={`Option ${oIdx + 1}`}
+                          value={opt}
+                          onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
+                        />
+                        <input 
+                          type="radio" 
+                          name={`correct-${qIdx}`}
+                          checked={q.correctAnswerIndex === oIdx}
+                          onChange={() => updateQuestion(qIdx, 'correctAnswerIndex', oIdx)}
+                          style={{ width: 'auto' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', marginTop: '30px' }}>
+              <button type="submit" style={{ flex: 1 }}>Save Changes</button>
+              <button type="button" onClick={() => setEditingExam(null)} className="secondary" style={{ flex: 1 }}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+            <h2>Manage Exams</h2>
+            <button onClick={onOpenCreate} style={{ backgroundColor: '#10b981' }}>+ Create New Exam</button>
+          </div>
+          
+          {/* Search and Filters */}
+          <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' }}>
+            <div style={{ flex: 1, minWidth: '200px' }}>
+              <input 
+                type="text" 
+                placeholder="Search by title..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div style={{ width: '200px' }}>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="all">All Statuses</option>
                 <option value="draft">Draft</option>
                 <option value="scheduled">Scheduled</option>
                 <option value="registration_open">Open</option>
@@ -139,91 +287,46 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                 <option value="completed">Completed</option>
               </select>
             </div>
-            <div className="form-group">
-              <label>Description</label>
-              <textarea 
-                value={editingExam.description || ''} 
-                onChange={(e) => setEditingExam({...editingExam, description: e.target.value})}
-                required 
-                style={{ width: '100%', minHeight: '80px', padding: '8px' }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-              <button type="submit" style={{ backgroundColor: '#3b82f6' }}>Update Exam</button>
-              <button type="button" onClick={() => setEditingExam(null)} style={{ backgroundColor: '#6b7280' }}>Cancel</button>
-            </div>
-          </form>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h2>Manage Exams</h2>
-            <button onClick={onOpenCreate} style={{ backgroundColor: '#10b981' }}>+ Create New Exam</button>
-          </div>
-          
-          <div className="summary-section" style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
-            <span style={{ padding: '5px 10px', backgroundColor: '#f1f5f9', borderRadius: '15px', fontSize: '0.9em' }}>Total: {exams.length}</span>
-            <span style={{ padding: '5px 10px', backgroundColor: '#dcfce7', borderRadius: '15px', fontSize: '0.9em' }}>Open: {exams.filter(e => e.status === 'registration_open').length}</span>
           </div>
 
-          {exams.length === 0 ? (
-            <div style={{ padding: '40px', border: '1px dashed #ccc', borderRadius: '8px', textAlign: 'center' }}>
-              <p>No exams found.</p>
-              <button onClick={onOpenCreate} style={{ marginTop: '10px', backgroundColor: '#10b981' }}>Create Your First Exam</button>
+          {filteredExams.length === 0 ? (
+            <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
+              <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams match your filters.</p>
+              <button onClick={() => { setSearchTerm(''); setStatusFilter('all'); }} className="secondary" style={{ marginTop: '15px' }}>Clear Filters</button>
             </div>
           ) : (
-            <ul className="exam-list">
-              {exams.map((exam) => (
-                <li key={exam.id} className="exam-item" style={{ border: '1px solid #eee', padding: '15px', borderRadius: '8px', marginBottom: '15px' }}>
-                  <div className="exam-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div className="exam-grid">
+              {filteredExams.map((exam) => (
+                <div key={exam.id} className="exam-item">
+                  <div className="exam-header">
                     <div>
-                      <h4 style={{ margin: '0 0 5px 0' }}>{exam.title}</h4>
-                      <div style={{ fontSize: '0.85em', color: '#666' }}>
-                        Course: {getCourseName(exam.courseId)} | 
-                        Date: {exam.date || 'TBD'} | 
-                        Students: {exam.registeredCount || 0}
+                      <h4 className="exam-title">{exam.title}</h4>
+                      <div className="exam-meta">
+                        <span>Course: <strong>{getCourseName(exam.courseId)}</strong></span>
+                        <span>Date: <strong>{exam.date || 'TBD'}</strong></span>
                       </div>
                     </div>
-                    <span className={`status-badge status-${exam.status}`} style={{
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      fontSize: '0.8em',
-                      fontWeight: 'bold',
-                      backgroundColor: exam.status === 'registration_open' ? '#dcfce7' : 
-                                       exam.status === 'draft' ? '#ffedd5' : 
-                                       exam.status === 'completed' ? '#f1f5f9' : '#e2e8f0'
-                    }}>
+                    <span className={`status-badge status-${exam.status}`}>
                       {ExamService.formatStatus(exam.status)}
                     </span>
                   </div>
 
-                  <p className="exam-description" style={{ margin: '10px 0', fontSize: '0.9em' }}>{exam.description}</p>
-
-                  <div className="exam-actions" style={{ display: 'flex', gap: '10px', marginTop: '15px', flexWrap: 'wrap' }}>
-                    <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', fontSize: '0.85em' }}>Edit</button>
-                    
-                    <select 
-                      value={exam.status} 
-                      onChange={(e) => handleStatusChange(exam.id, e.target.value)}
-                      style={{ padding: '4px', borderRadius: '4px', fontSize: '0.85em' }}
-                    >
-                      <option value="draft">Draft</option>
-                      <option value="scheduled">Scheduled</option>
-                      <option value="registration_open">Open</option>
-                      <option value="registration_closed">Closed</option>
-                      <option value="completed">Completed</option>
-                    </select>
-
-                    <button
-                      onClick={() => handleDelete(exam.id)}
-                      style={{ backgroundColor: '#ef4444', fontSize: '0.85em' }}
-                    >
-                      Delete
-                    </button>
+                  <p style={{ color: '#64748b', fontSize: '0.9rem', margin: '15px 0' }}>{exam.description}</p>
+                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', borderTop: '1px solid #f1f5f9', paddingTop: '15px' }}>
+                    <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                      <strong>{exam.questions?.length || 0}</strong> Questions | 
+                      <strong> {exam.registeredCount || 0}</strong> Registered
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', padding: '6px 12px' }}>Edit</button>
+                      <button onClick={() => handleDuplicate(exam)} style={{ backgroundColor: '#6366f1', padding: '6px 12px' }}>Duplicate</button>
+                      <button onClick={() => handleDelete(exam.id)} className="danger" style={{ padding: '6px 12px' }}>Delete</button>
+                    </div>
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </>
       )}

@@ -53,68 +53,68 @@ function StudentExamsPage({ user, onBeginExam }) {
 
   return (
     <div className="page-card">
-      <h2>Student Exams</h2>
-      <p>Available exams for: <strong>{user?.fullName}</strong></p>
+      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+        <h2>Available Exams</h2>
+        <p style={{ color: '#64748b' }}>Check your upcoming exams and registration status.</p>
+      </div>
 
       {safeExams.length === 0 ? (
-        <div style={{ padding: '40px', border: '1px dashed #ccc', borderRadius: '8px', textAlign: 'center', marginTop: '20px' }}>
-          <p>No available exams for registration right now.</p>
+        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
+          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams available for your courses at the moment.</p>
         </div>
       ) : (
-        <ul className="exam-list">
+        <div className="exam-grid">
           {safeExams.map((exam) => (
-            <li key={exam.id} className="exam-item" style={{ border: '1px solid #eee', padding: '15px', borderRadius: '8px', marginBottom: '15px' }}>
-              <div className="exam-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div key={exam.id} className="exam-item">
+              <div className="exam-header">
                 <div>
-                  <h4 style={{ margin: '0 0 5px 0' }}>{exam.title}</h4>
-                  <div style={{ fontSize: '0.85em', color: '#666' }}>
-                    Course: {getCourseName(exam.courseId)}
+                  <h4 className="exam-title">{exam.title}</h4>
+                  <div className="exam-meta">
+                    <span>Course: <strong>{getCourseName(exam.courseId)}</strong></span>
                   </div>
                 </div>
-                <span className={`status-badge status-${exam.status}`} style={{ 
-                  padding: '4px 10px', 
-                  borderRadius: '12px', 
-                  fontSize: '0.75em', 
-                  fontWeight: 'bold',
-                  backgroundColor: exam.status === 'registration_open' ? '#dcfce7' : '#f1f5f9'
-                }}>
+                <span className={`status-badge status-${exam.status}`}>
                   {ExamService.formatStatus(exam.status)}
                 </span>
               </div>
 
-              <p className="exam-description" style={{ margin: '10px 0', fontSize: '0.9em' }}>{exam.description}</p>
+              <p style={{ color: '#64748b', fontSize: '0.95rem', margin: '20px 0' }}>{exam.description}</p>
 
-              <div className="exam-meta" style={{ fontSize: '0.85em', marginBottom: '15px' }}>
-                Questions: {exam.getQuestionsCount ? exam.getQuestionsCount() : 0} | 
-                {exam.isFull && exam.isFull() ? (
-                  <span style={{ color: '#ef4444', fontWeight: 'bold' }}> Exam Full</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '20px', marginTop: 'auto' }}>
+                <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                  <span>Questions: <strong>{exam.getQuestionsCount ? exam.getQuestionsCount() : 0}</strong></span>
+                  <span style={{ margin: '0 8px' }}>|</span>
+                  {exam.isFull && exam.isFull() ? (
+                    <span style={{ color: '#ef4444', fontWeight: '700' }}>FULL</span>
+                  ) : (
+                    <span>Reg: <strong>{exam.registeredCount || 0}/{exam.maxStudents || '∞'}</strong></span>
+                  )}
+                </div>
+
+                {exam.status === 'registration_open' ? (
+                  <button 
+                    onClick={() => onBeginExam(exam)}
+                    disabled={exam.isFull && exam.isFull()}
+                    style={{ 
+                      backgroundColor: (exam.isFull && exam.isFull()) ? '#cbd5e1' : '#10b981',
+                      padding: '8px 20px'
+                    }}
+                  >
+                    {(exam.isFull && exam.isFull()) ? 'Exam Full' : 'Begin Exam'}
+                  </button>
                 ) : (
-                  <span> {exam.registeredCount || 0}/{exam.maxStudents || '∞'} Students</span>
+                  <button 
+                    disabled 
+                    className="secondary"
+                    style={{ padding: '8px 20px', opacity: 0.6 }}
+                  >
+                    Not Started
+                  </button>
                 )}
               </div>
-
-              {exam.status === 'registration_open' ? (
-                <button 
-                  onClick={() => onBeginExam(exam)}
-                  disabled={exam.isFull && exam.isFull()}
-                  style={{ 
-                    backgroundColor: (exam.isFull && exam.isFull()) ? '#cbd5e1' : '#10b981',
-                    cursor: (exam.isFull && exam.isFull()) ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {(exam.isFull && exam.isFull()) ? 'Exam Full' : 'Begin Exam'}
-                </button>
-              ) : (
-                <button 
-                  disabled 
-                  style={{ backgroundColor: '#e2e8f0', color: '#64748b', cursor: 'not-allowed' }}
-                >
-                  Not Started Yet
-                </button>
-              )}
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
