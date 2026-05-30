@@ -9,6 +9,8 @@ function TeacherDashboard({ user }) {
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
 
+  const [selectedCourse, setSelectedCourse] = useState(null);
+
   useEffect(() => {
     if (user && user.id) {
       loadExams();
@@ -91,6 +93,14 @@ function TeacherDashboard({ user }) {
     }
   };
 
+  const getStudentNames = (studentIds) => {
+    if (!studentIds || !Array.isArray(studentIds)) return [];
+    return studentIds.map(id => {
+      const student = MockApiService.findUserById(id);
+      return student ? student.fullName : `Unknown Student (${id})`;
+    });
+  };
+
   if (!user) return <div className="page-card"><p>Access Denied. Please login.</p></div>;
   if (isLoading) return <div className="page-card"><p>Loading dashboard...</p></div>;
   if (error) return (
@@ -103,6 +113,7 @@ function TeacherDashboard({ user }) {
   const stats = {
     total: exams.length,
     draft: exams.filter(e => e.status === 'draft').length,
+    scheduled: exams.filter(e => e.status === 'scheduled').length,
     open: exams.filter(e => e.status === 'registration_open').length,
     completed: exams.filter(e => e.status === 'completed').length,
   };
@@ -128,6 +139,10 @@ function TeacherDashboard({ user }) {
         <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
           <h3>{stats.draft}</h3>
           <p>Drafts</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #6366f1' }}>
+          <h3>{stats.scheduled}</h3>
+          <p>Scheduled</p>
         </div>
         <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
           <h3>{stats.open}</h3>
@@ -173,12 +188,14 @@ function TeacherDashboard({ user }) {
                   <td><strong>{exam.registeredCount || 0}</strong></td>
                   <td>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <button 
-                        onClick={() => handleEdit(exam)}
-                        style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#3b82f6' }}
-                      >
-                        Edit
-                      </button>
+                      {exam.status !== 'completed' && (
+                        <button 
+                          onClick={() => handleEdit(exam)}
+                          style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#3b82f6' }}
+                        >
+                          Edit
+                        </button>
+                      )}
                       <button 
                         onClick={() => handleDelete(exam.id)}
                         className="danger"
@@ -198,15 +215,59 @@ function TeacherDashboard({ user }) {
       <h3 style={{ marginTop: '40px' }}>Your Courses</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>
         {courses.map((course) => (
-          <div key={course.id} className="course-card">
+          <div 
+            key={course.id} 
+            className="course-card" 
+            onClick={() => setSelectedCourse(course)}
+            style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
+            onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
+            onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+          >
             <h4 style={{ margin: '0 0 8px 0' }}>{course.title}</h4>
             <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 15px 0' }}>{course.description}</p>
             <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#4f46e5' }}>
-              {course.getStudentCount ? course.getStudentCount() : 0} Students Enrolled
+              {course.studentIds ? course.studentIds.length : 0} Students Enrolled
             </div>
+            <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '10px' }}>Click to view student names</p>
           </div>
         ))}
       </div>
+
+      {/* Student List Modal */}
+      {selectedCourse && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div className="page-card" style={{ width: '90%', maxWidth: '500px', margin: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3>Students in {selectedCourse.title}</h3>
+              <button onClick={() => setSelectedCourse(null)} className="secondary" style={{ padding: '4px 8px' }}>✕</button>
+            </div>
+            <ul style={{ listStyle: 'none', padding: 0 }}>
+              {getStudentNames(selectedCourse.studentIds).map((name, i) => (
+                <li key={i} style={{ padding: '10px', borderBottom: '1px solid #f1f5f9', color: '#1e293b' }}>
+                  {name}
+                </li>
+              ))}
+              {(!selectedCourse.studentIds || selectedCourse.studentIds.length === 0) && (
+                <li style={{ textAlign: 'center', color: '#64748b', padding: '20px' }}>No students enrolled in this course.</li>
+              )}
+            </ul>
+            <div style={{ textAlign: 'right', marginTop: '20px' }}>
+              <button onClick={() => setSelectedCourse(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

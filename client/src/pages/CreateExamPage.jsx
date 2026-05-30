@@ -147,6 +147,18 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             </div>
 
             <div className="form-group">
+              <label>Status</label>
+              <select 
+                value={examData.status} 
+                onChange={(e) => setExamData({...examData, status: e.target.value})}
+              >
+                <option value="draft">Draft (Private)</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="registration_open">Registration Open (Visible to Students)</option>
+              </select>
+            </div>
+
+            <div className="form-group">
               <label>Max Students</label>
               <input 
                 type="number" 

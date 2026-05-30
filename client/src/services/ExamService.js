@@ -6,11 +6,11 @@ class ExamService {
   static mapToExam(e) {
     if (!e) return null;
     return new Exam(
-      e.id, 
+      String(e.id), 
       e.title, 
       e.description, 
-      e.courseId, 
-      e.teacherId, 
+      e.courseId ? String(e.courseId) : null, 
+      e.teacherId ? String(e.teacherId) : null, 
       e.status, 
       e.questions || [], 
       e.maxStudents || 0, 
@@ -22,7 +22,7 @@ class ExamService {
     try {
       const response = await fetch(API_URL);
       const data = await response.json();
-      return data.map(this.mapToExam);
+      return data.map(e => this.mapToExam(e));
     } catch (error) {
       console.error("Error fetching exams:", error);
       throw error;
@@ -31,7 +31,7 @@ class ExamService {
 
   static async getExamsByTeacherId(teacherId) {
     const exams = await this.getAllExams();
-    return exams.filter((exam) => exam.teacherId == teacherId);
+    return exams.filter((exam) => String(exam.teacherId) === String(teacherId));
   }
 
   static async getRegistrationOpenExams() {
@@ -77,6 +77,11 @@ class ExamService {
       },
       body: JSON.stringify(newExamData),
     });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `Server error: ${response.status}`);
+    }
 
     const data = await response.json();
     return this.mapToExam(data);

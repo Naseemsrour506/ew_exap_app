@@ -8,13 +8,13 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-// In-memory data
+// In-memory data - matching the new mockData.js structure
 let exams = [
   {
     id: "1",
     title: "React Basics Exam",
-    courseId: 1,
-    teacherId: 1,
+    courseId: "react-basics",
+    teacherId: "t1",
     date: "2026-06-15",
     duration: "90",
     location: "Room 101",
@@ -39,8 +39,8 @@ let exams = [
   {
     id: "2",
     title: "JavaScript Advanced Quiz",
-    courseId: 2,
-    teacherId: 1,
+    courseId: "javascript-advanced",
+    teacherId: "t1",
     date: "2026-06-20",
     duration: "60",
     location: "Online",
@@ -59,8 +59,8 @@ let exams = [
   {
     id: "3",
     title: "Closed React Practice",
-    courseId: 1,
-    teacherId: 1,
+    courseId: "react-basics",
+    teacherId: "t1",
     date: "2026-05-10",
     duration: "120",
     location: "Room 202",
@@ -75,13 +75,33 @@ let exams = [
         correctAnswerIndex: 0
       }
     ]
+  },
+  {
+    id: "4",
+    title: "Draft Exam",
+    courseId: "react-basics",
+    teacherId: "t1",
+    date: "2026-07-01",
+    duration: "45",
+    location: "Online",
+    description: "A draft exam not yet visible to students.",
+    status: "draft",
+    registeredCount: 0,
+    questions: [
+      {
+        id: 5,
+        text: "Sample Question?",
+        options: ["A", "B", "C", "D"],
+        correctAnswerIndex: 0
+      }
+    ]
   }
 ];
 
 let results = [
   {
     id: 1,
-    studentId: 2,
+    studentId: "s1",
     examId: "1",
     examTitle: "React Basics Exam",
     studentName: "Naseem Srour",
@@ -98,7 +118,7 @@ app.get("/api/exams", (req, res) => {
 });
 
 app.get("/api/exams/:id", (req, res) => {
-  const exam = exams.find((e) => e.id === req.params.id);
+  const exam = exams.find((e) => String(e.id) === String(req.params.id));
   if (!exam) {
     return res.status(404).json({ message: "Exam not found" });
   }
@@ -115,7 +135,7 @@ app.post("/api/exams", (req, res) => {
 });
 
 app.put("/api/exams/:id", (req, res) => {
-  const index = exams.findIndex((e) => e.id === req.params.id);
+  const index = exams.findIndex((e) => String(e.id) === String(req.params.id));
   if (index === -1) {
     return res.status(404).json({ message: "Exam not found" });
   }
@@ -124,7 +144,7 @@ app.put("/api/exams/:id", (req, res) => {
 });
 
 app.delete("/api/exams/:id", (req, res) => {
-  const index = exams.findIndex((e) => e.id === req.params.id);
+  const index = exams.findIndex((e) => String(e.id) === String(req.params.id));
   if (index === -1) {
     return res.status(404).json({ message: "Exam not found" });
   }
@@ -142,8 +162,8 @@ app.get("/api/results", (req, res) => {
   
   if (req.query.teacherId) {
     // Find exams created by this teacher
-    const teacherExamIds = exams.filter(e => String(e.teacherId) === String(req.query.teacherId)).map(e => e.id);
-    filteredResults = filteredResults.filter(r => teacherExamIds.includes(r.examId));
+    const teacherExamIds = exams.filter(e => String(e.teacherId) === String(req.query.teacherId)).map(e => String(e.id));
+    filteredResults = filteredResults.filter(r => teacherExamIds.includes(String(r.examId)));
   }
 
   res.json(filteredResults);

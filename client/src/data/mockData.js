@@ -5,38 +5,40 @@ import Exam from '../models/Exam';
 import Question from '../models/Question';
 
 export const users = [
-  new Teacher(1, 'Gadi Cohen', 'teacher@test.com', '123456', [1, 2]),
+  // Teacher: Gadi Cohen teaches React Basics and JS Advanced
+  new Teacher("t1", 'Gadi Cohen', 'teacher@test.com', '123456', ["react-basics", "javascript-advanced"]),
 
-  new Student(2, 'Naseem Srour', 'student@test.com', '123456', [1]),
-  new Student(3, 'Maya Levi', 'maya@test.com', '123456', [1, 2]),
-  new Student(4, 'Omar Saleh', 'omar@test.com', '123456', [2]),
+  // Students
+  new Student("s1", 'Naseem Srour', 'student@test.com', '123456', ["react-basics"]),
+  new Student("s2", 'Maya Levi', 'maya@test.com', '123456', ["react-basics", "javascript-advanced"]),
+  new Student("s3", 'Omar Saleh', 'omar@test.com', '123456', ["javascript-advanced"]),
 ];
 
 export const courses = [
   new Course(
-    1,
+    "react-basics",
     'React Basics',
     'Introduction to React components, props and state.',
-    1,
-    [2, 3]
+    "t1", // teacherId
+    ["s1", "s2"] // studentIds
   ),
 
   new Course(
-    2,
+    "javascript-advanced",
     'JavaScript Advanced',
     'Advanced JavaScript concepts and project structure.',
-    1,
-    [3, 4]
+    "t1", // teacherId
+    ["s2", "s3"] // studentIds
   ),
 ];
 
 export const exams = [
   new Exam(
-    1,
+    "1",
     'React Basics Exam',
     'Basic exam about React components, props and state.',
-    1,
-    1,
+    "react-basics",
+    "t1",
     'registration_open',
     [
       new Question(
@@ -57,11 +59,11 @@ export const exams = [
   ),
 
   new Exam(
-    2,
+    "2",
     'JavaScript Advanced Quiz',
     'Quiz about advanced JavaScript concepts.',
-    2,
-    1,
+    "javascript-advanced",
+    "t1",
     'scheduled',
     [
       new Question(
@@ -76,11 +78,11 @@ export const exams = [
   ),
 
   new Exam(
-    3,
+    "3",
     'Closed React Practice',
     'Old practice exam that is already completed.',
-    1,
-    1,
+    "react-basics",
+    "t1",
     'completed',
     [
       new Question(
@@ -92,5 +94,24 @@ export const exams = [
     ],
     50,
     50 // Full
+  ),
+
+  new Exam(
+    "4",
+    'Draft Exam',
+    'A draft exam not yet visible to students.',
+    "react-basics",
+    "t1",
+    'draft',
+    [
+      new Question(
+        5,
+        'Sample Question?',
+        ['A', 'B', 'C', 'D'],
+        0
+      ),
+    ],
+    30,
+    0
   ),
 ];

@@ -319,7 +319,9 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                       <strong> {exam.registeredCount || 0}</strong> Registered
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', padding: '6px 12px' }}>Edit</button>
+                      {exam.status !== 'completed' && (
+                        <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', padding: '6px 12px' }}>Edit</button>
+                      )}
                       <button onClick={() => handleDuplicate(exam)} style={{ backgroundColor: '#6366f1', padding: '6px 12px' }}>Duplicate</button>
                       <button onClick={() => handleDelete(exam.id)} className="danger" style={{ padding: '6px 12px' }}>Delete</button>
                     </div>

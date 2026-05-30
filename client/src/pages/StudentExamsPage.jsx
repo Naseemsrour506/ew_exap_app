@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
+import ResultService from '../services/ResultService';
 
 function StudentExamsPage({ user, onBeginExam }) {
   const [exams, setExams] = useState([]);
+  const [finishedExams, setFinishedExams] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -12,18 +14,33 @@ function StudentExamsPage({ user, onBeginExam }) {
 
   useEffect(() => {
     if (user && user.id) {
-      loadExams();
+      loadExamsAndResults();
     } else {
       setIsLoading(false);
     }
   }, [user]);
 
-  const loadExams = async () => {
+  const loadExamsAndResults = async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const availableExams = await ExamService.getAvailableExamsForStudent(courseIds);
-      setExams(Array.isArray(availableExams) ? availableExams : []);
+      
+      const [availableExams, studentResults] = await Promise.all([
+        ExamService.getAvailableExamsForStudent(courseIds),
+        ResultService.getResultsByStudentId(user.id)
+      ]);
+
+      const finishedExamIds = studentResults.map(r => String(r.examId));
+      
+      // Filter out finished exams from available ones
+      const filteredAvailable = availableExams.filter(e => !finishedExamIds.includes(String(e.id)));
+      
+      // Get the actual exam objects for the finished results
+      const allExams = await ExamService.getAllExams();
+      const finished = allExams.filter(e => finishedExamIds.includes(String(e.id)));
+
+      setExams(filteredAvailable);
+      setFinishedExams(finished);
     } catch (err) {
       setError("Failed to load available exams. Please try again later.");
       console.error(err);
@@ -45,7 +62,7 @@ function StudentExamsPage({ user, onBeginExam }) {
   if (error) return (
     <div className="page-card">
       <p style={{color: 'red'}}>{error}</p>
-      <button onClick={loadExams} style={{marginTop: '10px'}}>Retry</button>
+      <button onClick={loadExamsAndResults} style={{marginTop: '10px'}}>Retry</button>
     </div>
   );
 
@@ -59,11 +76,11 @@ function StudentExamsPage({ user, onBeginExam }) {
       </div>
 
       {safeExams.length === 0 ? (
-        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
+        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center', marginBottom: '40px' }}>
           <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams available for your courses at the moment.</p>
         </div>
       ) : (
-        <div className="exam-grid">
+        <div className="exam-grid" style={{ marginBottom: '60px' }}>
           {safeExams.map((exam) => (
             <div key={exam.id} className="exam-item">
               <div className="exam-header">
@@ -82,7 +99,7 @@ function StudentExamsPage({ user, onBeginExam }) {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '20px', marginTop: 'auto' }}>
                 <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                  <span>Questions: <strong>{exam.getQuestionsCount ? exam.getQuestionsCount() : 0}</strong></span>
+                  <span>Questions: <strong>{exam.questions ? exam.questions.length : 0}</strong></span>
                   <span style={{ margin: '0 8px' }}>|</span>
                   {exam.isFull && exam.isFull() ? (
                     <span style={{ color: '#ef4444', fontWeight: '700' }}>FULL</span>
@@ -111,6 +128,38 @@ function StudentExamsPage({ user, onBeginExam }) {
                     Not Started
                   </button>
                 )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Finished Exams Section */}
+      <div style={{ textAlign: 'center', marginBottom: '40px', marginTop: '40px' }}>
+        <h2>Finished Exams</h2>
+        <p style={{ color: '#64748b' }}>Exams you have already completed.</p>
+      </div>
+
+      {finishedExams.length === 0 ? (
+        <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
+          <p style={{ color: '#64748b' }}>You haven't finished any exams yet.</p>
+        </div>
+      ) : (
+        <div className="exam-grid">
+          {finishedExams.map((exam) => (
+            <div key={exam.id} className="exam-item" style={{ opacity: 0.8 }}>
+              <div className="exam-header">
+                <div>
+                  <h4 className="exam-title">{exam.title}</h4>
+                  <div className="exam-meta">
+                    <span>Course: <strong>{getCourseName(exam.courseId)}</strong></span>
+                  </div>
+                </div>
+                <span className="status-badge status-completed">Completed</span>
+              </div>
+              <p style={{ color: '#64748b', fontSize: '0.95rem', margin: '20px 0' }}>{exam.description}</p>
+              <div style={{ display: 'flex', justifyContent: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '20px', marginTop: 'auto' }}>
+                <span style={{ color: '#10b981', fontWeight: '600' }}>Submitted</span>
               </div>
             </div>
           ))}
