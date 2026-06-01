@@ -22,6 +22,29 @@ class MockApiService {
     return user;
   }
 
+  static joinCourse(userId, courseId) {
+    const user = this.findUserById(userId);
+    if (!user) return false;
+
+    if (!user.courses) {
+      user.courses = [];
+    }
+
+    if (!user.courses.includes(courseId)) {
+      user.courses.push(courseId);
+      
+      // Also update the course's studentIds if it's a student
+      if (user.role === 'student') {
+        const course = courses.find(c => String(c.id) === String(courseId));
+        if (course && !course.studentIds.includes(userId)) {
+          course.studentIds.push(userId);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
   static getCoursesByStudentId(studentId) {
     // Robust course filtering for students
     const filteredByCourse = courses.filter((course) => 

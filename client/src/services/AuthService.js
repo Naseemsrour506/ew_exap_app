@@ -40,10 +40,14 @@ class AuthService {
     const id = Date.now().toString();
     let newUser;
 
+    // New users start with an empty course list. 
+    // They can join courses later from the Available Courses page.
+    const courseIds = [];
+
     if (role === 'teacher') {
-      newUser = new Teacher(id, fullName, email, password, []);
+      newUser = new Teacher(id, fullName, email, password, courseIds);
     } else {
-      newUser = new Student(id, fullName, email, password, []);
+      newUser = new Student(id, fullName, email, password, courseIds);
     }
 
     MockApiService.addUser(newUser);

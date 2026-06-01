@@ -15,6 +15,7 @@ import RegisterPage from './pages/RegisterPage';
 import StudentDashboard from './pages/StudentDashboard';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherGradesPage from './pages/TeacherGradesPage';
+import AvailableCoursesPage from './pages/AvailableCoursesPage';
 
 function App() {
   const [currentUser, setCurrentUser] = useState(AuthService.getCurrentUser());
@@ -56,13 +57,34 @@ function App() {
     setCurrentExam(null);
   }
 
+  function refreshUser() {
+    const updatedUser = AuthService.getCurrentUser();
+    setCurrentUser(updatedUser);
+  }
+
 function renderPage() {
   if (currentPage === 'register') {
     return <RegisterPage />;
   }
 
   if (currentPage === 'student' && currentUser) {
-    return <StudentDashboard user={currentUser} onViewExams={() => setCurrentPage('studentExams')} />;
+    return (
+      <StudentDashboard 
+        user={currentUser} 
+        onViewExams={() => setCurrentPage('studentExams')} 
+        onBrowseCourses={() => setCurrentPage('browseCourses')}
+      />
+    );
+  }
+
+  if (currentPage === 'browseCourses' && currentUser) {
+    return (
+      <AvailableCoursesPage 
+        user={currentUser} 
+        onBack={() => setCurrentPage('student')} 
+        onCourseJoined={refreshUser}
+      />
+    );
   }
 
   if (currentPage === 'studentExams' && currentUser) {

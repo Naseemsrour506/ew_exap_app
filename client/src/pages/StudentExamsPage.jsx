@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 import ResultService from '../services/ResultService';
+import RegistrationService from '../services/RegistrationService';
+import NotifyService from '../services/NotifyService';
 
 function StudentExamsPage({ user, onBeginExam }) {
   const [exams, setExams] = useState([]);
   const [finishedExams, setFinishedExams] = useState([]);
+  const [registrations, setRegistrations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -25,9 +28,10 @@ function StudentExamsPage({ user, onBeginExam }) {
       setIsLoading(true);
       setError(null);
       
-      const [availableExams, studentResults] = await Promise.all([
+      const [availableExams, studentResults, studentRegistrations] = await Promise.all([
         ExamService.getAvailableExamsForStudent(courseIds),
-        ResultService.getResultsByStudentId(user.id)
+        ResultService.getResultsByStudentId(user.id),
+        RegistrationService.getRegistrationsByStudentId(user.id)
       ]);
 
       const finishedExamIds = studentResults.map(r => String(r.examId));
@@ -41,12 +45,28 @@ function StudentExamsPage({ user, onBeginExam }) {
 
       setExams(filteredAvailable);
       setFinishedExams(finished);
+      setRegistrations(studentRegistrations);
     } catch (err) {
       setError("Failed to load available exams. Please try again later.");
       console.error(err);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleRegister = async (examId) => {
+    try {
+      await RegistrationService.registerForExam(user.id, examId);
+      NotifyService.success("Successfully registered for the exam!");
+      // Reload everything to get updated registration status and registeredCount
+      await loadExamsAndResults();
+    } catch (err) {
+      NotifyService.error(err.message || "Failed to register for exam");
+    }
+  };
+
+  const isRegistered = (examId) => {
+    return RegistrationService.isStudentRegistered(registrations, examId);
   };
 
   const getCourseName = (courseId) => {
@@ -109,23 +129,40 @@ function StudentExamsPage({ user, onBeginExam }) {
                 </div>
 
                 {exam.status === 'registration_open' ? (
-                  <button 
-                    onClick={() => onBeginExam(exam)}
-                    disabled={exam.isFull && exam.isFull()}
-                    style={{ 
-                      backgroundColor: (exam.isFull && exam.isFull()) ? '#cbd5e1' : '#10b981',
-                      padding: '8px 20px'
-                    }}
-                  >
-                    {(exam.isFull && exam.isFull()) ? 'Exam Full' : 'Begin Exam'}
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    {isRegistered(exam.id) ? (
+                      <>
+                        <span style={{ color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>✓ Registered</span>
+                        <button 
+                          onClick={() => onBeginExam(exam)}
+                          style={{ 
+                            backgroundColor: '#10b981',
+                            padding: '8px 20px'
+                          }}
+                        >
+                          Begin Exam
+                        </button>
+                      </>
+                    ) : (
+                      <button 
+                        onClick={() => handleRegister(exam.id)}
+                        disabled={exam.isFull && exam.isFull()}
+                        style={{ 
+                          backgroundColor: (exam.isFull && exam.isFull()) ? '#cbd5e1' : '#6366f1',
+                          padding: '8px 20px'
+                        }}
+                      >
+                        {(exam.isFull && exam.isFull()) ? 'Exam Full' : 'Register'}
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <button 
                     disabled 
                     className="secondary"
                     style={{ padding: '8px 20px', opacity: 0.6 }}
                   >
-                    Not Started
+                    Scheduled
                   </button>
                 )}
               </div>

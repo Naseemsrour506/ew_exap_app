@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import MockApiService from '../services/MockApiService';
 import ExamService from '../services/ExamService';
 
-function StudentDashboard({ user, onViewExams }) {
+function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
   const [coursesWithExams, setCoursesWithExams] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Use user.courses to get the latest enrollment state
   const courses = MockApiService.getCoursesByStudentId(user.id);
 
   useEffect(() => {
@@ -12,6 +14,10 @@ function StudentDashboard({ user, onViewExams }) {
       try {
         setIsLoading(true);
         const courseIds = courses.map(c => c.id);
+        if (courseIds.length === 0) {
+          setCoursesWithExams([]);
+          return;
+        }
         const availableExams = await ExamService.getAvailableExamsForStudent(courseIds);
         
         // Find which courses have at least one available exam
@@ -24,12 +30,8 @@ function StudentDashboard({ user, onViewExams }) {
       }
     }
     
-    if (courses.length > 0) {
-      checkExams();
-    } else {
-      setIsLoading(false);
-    }
-  }, [user.id]);
+    checkExams();
+  }, [user.courses, courses.length]);
 
   const hasOpenExam = (courseId) => {
     return coursesWithExams.some(id => String(id) === String(courseId));
@@ -44,11 +46,15 @@ function StudentDashboard({ user, onViewExams }) {
         <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong>! Here's an overview of your courses.</p>
       </div>
 
-      <h3 style={{ marginBottom: '20px' }}>Your Enrolled Courses</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h3>Your Enrolled Courses</h3>
+        <button onClick={onBrowseCourses} className="secondary" style={{ fontSize: '0.85rem' }}>+ Browse Courses</button>
+      </div>
 
       {courses.length === 0 ? (
-        <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
-          <p>You are not enrolled in any courses yet.</p>
+        <div style={{ padding: '60px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center', color: '#64748b', border: '2px dashed #e2e8f0' }}>
+          <p style={{ fontSize: '1.1rem', marginBottom: '20px' }}>You are not enrolled in any courses yet.</p>
+          <button onClick={onBrowseCourses} style={{ padding: '10px 25px' }}>Browse Available Courses</button>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
