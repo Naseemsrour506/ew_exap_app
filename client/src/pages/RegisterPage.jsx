@@ -1,21 +1,27 @@
 import { useState } from 'react';
 import NotifyService from '../services/NotifyService';
+import AuthService from '../services/AuthService';
 
 function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState('student');
 
   function handleRegister(event) {
     event.preventDefault();
 
-    NotifyService.info(
-      `Register request created for ${fullName} as ${role}`
-    );
+    const result = AuthService.register(fullName, email, password, role);
 
-    setFullName('');
-    setEmail('');
-    setRole('student');
+    if (result.success) {
+      NotifyService.success(`User ${fullName} registered successfully! You can now login.`);
+      setFullName('');
+      setEmail('');
+      setPassword('');
+      setRole('student');
+    } else {
+      NotifyService.error(result.message || "Registration failed");
+    }
   }
 
   return (
@@ -31,6 +37,7 @@ function RegisterPage() {
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
             placeholder="Full name"
+            required
           />
         </div>
 
@@ -42,6 +49,19 @@ function RegisterPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="email@example.com"
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Password"
+            required
           />
         </div>
 

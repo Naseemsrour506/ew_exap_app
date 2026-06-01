@@ -3,6 +3,9 @@ import StorageService from './StorageService';
 import ConfigurationService from './ConfigurationService';
 import LoggerService from './LoggerService';
 
+import Student from '../models/Student';
+import Teacher from '../models/Teacher';
+
 class AuthService {
   static login(email, password) {
     const user = MockApiService.findUserByEmail(email);
@@ -21,6 +24,31 @@ class AuthService {
     LoggerService.info('User logged in');
 
     return user;
+  }
+
+  static register(fullName, email, password, role) {
+    const existingUser = MockApiService.findUserByEmail(email);
+    if (existingUser) {
+      LoggerService.warn('Registration failed: email already exists');
+      return { success: false, message: 'Email already exists' };
+    }
+
+    if (!password) {
+      return { success: false, message: 'Password is required' };
+    }
+
+    const id = Date.now().toString();
+    let newUser;
+
+    if (role === 'teacher') {
+      newUser = new Teacher(id, fullName, email, password, []);
+    } else {
+      newUser = new Student(id, fullName, email, password, []);
+    }
+
+    MockApiService.addUser(newUser);
+    LoggerService.info('User registered successfully');
+    return { success: true, user: newUser };
   }
 
   static logout() {

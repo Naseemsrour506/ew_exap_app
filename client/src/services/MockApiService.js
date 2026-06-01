@@ -17,6 +17,11 @@ class MockApiService {
     return users.find((user) => String(user.id) === String(id));
   }
 
+  static addUser(user) {
+    users.push(user);
+    return user;
+  }
+
   static getCoursesByStudentId(studentId) {
     // Robust course filtering for students
     const filteredByCourse = courses.filter((course) => 
