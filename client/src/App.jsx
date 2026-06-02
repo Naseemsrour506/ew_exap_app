@@ -2,6 +2,7 @@ import { useState } from 'react';
 import './styles/App.css';
 
 import AuthService from './services/AuthService';
+import StorageService from './services/StorageService';
 import ConfigurationService from './services/ConfigurationService';
 import TeacherExamsPage from './pages/TeacherExamsPage';
 import CreateExamPage from './pages/CreateExamPage';
@@ -19,21 +20,34 @@ import AvailableCoursesPage from './pages/AvailableCoursesPage';
 
 function App() {
   const [currentUser, setCurrentUser] = useState(AuthService.getCurrentUser());
-  const [currentPage, setCurrentPage] = useState('login');
-  const [currentExam, setCurrentExam] = useState(null);
+  const [currentPage, setCurrentPage] = useState(() => {
+    const savedPage = StorageService.get('currentPage');
+    if (savedPage && AuthService.isLoggedIn()) {
+      return savedPage;
+    }
+    const user = AuthService.getCurrentUser();
+    if (user) {
+      return user.role === 'teacher' ? 'teacher' : 'student';
+    }
+    return 'login';
+  });
+  const [currentExam, setCurrentExam] = useState(() => StorageService.get('currentExam'));
+
+  const changePage = (page) => {
+    setCurrentPage(page);
+    StorageService.save('currentPage', page);
+  };
 
   function handleLogin(user) {
     setCurrentUser(user);
-
-    if (user.role === 'teacher') {
-      setCurrentPage('teacher');
-    } else {
-      setCurrentPage('student');
-    }
+    const initialPage = user.role === 'teacher' ? 'teacher' : 'student';
+    changePage(initialPage);
   }
 
   function handleLogout() {
     AuthService.logout();
+    StorageService.remove('currentPage');
+    StorageService.remove('currentExam');
     setCurrentUser(null);
     setCurrentPage('login');
     setCurrentExam(null);
@@ -41,20 +55,20 @@ function App() {
 
   function handleBeginExam(exam) {
     setCurrentExam(exam);
-    setCurrentPage('takeExam');
+    StorageService.save('currentExam', exam);
+    changePage('takeExam');
   }
 
   function handleFinishExam() {
-    setCurrentPage('examSuccess');
+    StorageService.remove('currentExam');
+    changePage('examSuccess');
   }
 
   function handleGoHome() {
-    if (currentUser.role === 'teacher') {
-      setCurrentPage('teacher');
-    } else {
-      setCurrentPage('student');
-    }
+    const homePage = currentUser.role === 'teacher' ? 'teacher' : 'student';
+    changePage(homePage);
     setCurrentExam(null);
+    StorageService.remove('currentExam');
   }
 
   function refreshUser() {
@@ -71,8 +85,8 @@ function renderPage() {
     return (
       <StudentDashboard 
         user={currentUser} 
-        onViewExams={() => setCurrentPage('studentExams')} 
-        onBrowseCourses={() => setCurrentPage('browseCourses')}
+        onViewExams={() => changePage('studentExams')} 
+        onBrowseCourses={() => changePage('browseCourses')}
       />
     );
   }
@@ -81,7 +95,7 @@ function renderPage() {
     return (
       <AvailableCoursesPage 
         user={currentUser} 
-        onBack={() => setCurrentPage('student')} 
+        onBack={() => changePage('student')} 
         onCourseJoined={refreshUser}
       />
     );
@@ -108,11 +122,11 @@ function renderPage() {
   }
 
   if (currentPage === 'teacherExams' && currentUser) {
-    return <TeacherExamsPage user={currentUser} onOpenCreate={() => setCurrentPage('createExam')} />;
+    return <TeacherExamsPage user={currentUser} onOpenCreate={() => changePage('createExam')} />;
   }
 
   if (currentPage === 'createExam' && currentUser) {
-    return <CreateExamPage user={currentUser} onCancel={() => setCurrentPage('teacherExams')} onCreated={() => setCurrentPage('teacherExams')} />;
+    return <CreateExamPage user={currentUser} onCancel={() => changePage('teacherExams')} onCreated={() => changePage('teacherExams')} />;
   }
 
   if (currentPage === 'teacherGrades' && currentUser) {
@@ -127,7 +141,7 @@ function renderPage() {
       {currentPage !== 'takeExam' && currentPage !== 'examSuccess' && (
         <NavigationMenu
           currentPage={currentPage}
-          setCurrentPage={setCurrentPage}
+          setCurrentPage={changePage}
           currentUser={currentUser}
           onLogout={handleLogout}
         />
