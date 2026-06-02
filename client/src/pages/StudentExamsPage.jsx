@@ -4,6 +4,7 @@ import MockApiService from '../services/MockApiService';
 import ResultService from '../services/ResultService';
 import RegistrationService from '../services/RegistrationService';
 import NotifyService from '../services/NotifyService';
+import CourseService from '../services/CourseService';
 
 function StudentExamsPage({ user, onBeginExam })
 {
@@ -17,19 +18,14 @@ function StudentExamsPage({ user, onBeginExam })
   // לפי זה נדע אם להציג Register או ✓ Registered
   const [registrations, setRegistrations] = useState([]);
 
+  // רשימת הקורסים של הסטודנט
+  const [studentCourses, setStudentCourses] = useState([]);
+
   // משתנה שאומר אם הדף עדיין טוען נתונים
   const [isLoading, setIsLoading] = useState(true);
 
   // משתנה לשמירת הודעת שגיאה במקרה שהטעינה נכשלת
   const [error, setError] = useState(null);
-
-  // מביאים את הקורסים של הסטודנט לפי ה-id שלו
-  // אם אין קורסים או שהפונקציה מחזירה undefined/null נקבל מערך ריק
-  const studentCourses = MockApiService.getCoursesByStudentId(user?.id) || [];
-
-  // מתוך הקורסים של הסטודנט לוקחים רק את ה-id של כל קורס
-  // לדוגמה: [{id: "c1"}, {id: "c2"}] יהפוך ל-["c1", "c2"]
-  const courseIds = studentCourses.map((course) => course.id);
 
   useEffect(() => {
     // רק אם יש משתמש מחובר ויש לו id נטען את המבחנים, התוצאות וההרשמות שלו
@@ -49,6 +45,11 @@ function StudentExamsPage({ user, onBeginExam })
       // מנקים שגיאה ישנה אם הייתה
       setError(null);
       
+      // מביאים את הקורסים של הסטודנט מהשרת כדי לוודא שזה מעודכן
+      const courses = await CourseService.getEnrolledCourses(user.id);
+      setStudentCourses(courses);
+      const courseIds = courses.map(c => c.id);
+
       // מריצים שלוש קריאות במקביל:
       // 1. מבחנים זמינים לפי הקורסים של הסטודנט
       // 2. תוצאות של הסטודנט כדי לדעת מה הוא כבר סיים

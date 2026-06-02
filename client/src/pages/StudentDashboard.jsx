@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react';
 import MockApiService from '../services/MockApiService';
 import ExamService from '../services/ExamService';
+import CourseService from '../services/CourseService';
 
 function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
+  const [courses, setCourses] = useState([]);
   const [coursesWithExams, setCoursesWithExams] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // Use user.courses to get the latest enrollment state
-  const courses = MockApiService.getCoursesByStudentId(user.id);
-
   useEffect(() => {
-    async function checkExams() {
+    async function loadData() {
       try {
         setIsLoading(true);
-        const courseIds = courses.map(c => c.id);
+        
+        // Fetch actual enrolled courses from server
+        const enrolledCourses = await CourseService.getEnrolledCourses(user.id);
+        setCourses(enrolledCourses);
+
+        const courseIds = enrolledCourses.map(c => c.id);
         if (courseIds.length === 0) {
           setCoursesWithExams([]);
           return;
@@ -24,14 +28,14 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
         const openCourseIds = availableExams.map(exam => exam.courseId);
         setCoursesWithExams([...new Set(openCourseIds)]);
       } catch (err) {
-        console.error("Error checking for exams:", err);
+        console.error("Error loading dashboard data:", err);
       } finally {
         setIsLoading(false);
       }
     }
     
-    checkExams();
-  }, [user.courses, courses.length]);
+    loadData();
+  }, [user.id]);
 
   const hasOpenExam = (courseId) => {
     return coursesWithExams.some(id => String(id) === String(courseId));

@@ -17,9 +17,10 @@ class CourseService {
   }
 
   static async getEnrolledCourses(studentId) {
-    // Currently we filter on client using MockApiService for speed, 
-    // but we could also add a backend route for this.
-    return MockApiService.getCoursesByStudentId(studentId);
+    const allCourses = await this.getAllCourses();
+    return allCourses.filter(c => 
+      c.studentIds && c.studentIds.map(id => String(id)).includes(String(studentId))
+    );
   }
 
   static async joinCourse(studentId, courseId) {

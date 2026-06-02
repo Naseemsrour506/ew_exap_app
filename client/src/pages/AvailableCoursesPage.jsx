@@ -41,7 +41,8 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
   };
 
   const isEnrolled = (courseId) => {
-    return user.courses && user.courses.includes(String(courseId));
+    const course = courses.find(c => String(c.id) === String(courseId));
+    return course && course.studentIds && course.studentIds.some(id => String(id) === String(user.id));
   };
 
   if (isLoading) return <div className="page-card"><p>Loading available courses...</p></div>;
