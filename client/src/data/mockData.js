@@ -5,8 +5,9 @@ import Exam from '../models/Exam';
 import Question from '../models/Question';
 
 export const users = [
-  // Teacher: Gadi Cohen teaches React Basics and JS Advanced
+  // Teachers
   new Teacher("t1", 'Gadi Cohen', 'teacher@test.com', '123456', ["react-basics", "javascript-advanced"]),
+  new Teacher("t2", 'Dalia Barak', 'dalia@test.com', '123456', []),
 
   // Students
   new Student("s1", 'Naseem Srour', 'student@test.com', '123456', ["react-basics"]),
