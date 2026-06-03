@@ -3,23 +3,32 @@ import ResultService from '../services/ResultService';
 
 function StudentGradesPage({ user }) {
   const [results, setResults] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);מ
 
-  useEffect(() => {
-    async function loadResults() {
-      try {
-        setIsLoading(true);
-        const data = await ResultService.getResultsByStudentId(user.id);
-        setResults(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Error loading results:", error);
-      } finally {
-        setIsLoading(false);
-      }
+useEffect(() => {
+  async function loadResults() {
+    try {
+      // מתחילים טעינה של ציוני הסטודנט
+      setIsLoading(true);
+
+      // מביאים את כל התוצאות של הסטודנט המחובר לפי user.id
+      const data = await ResultService.getResultsByStudentId(user.id);
+
+      // מוודאים שהמידע שחזר הוא באמת מערך
+      // אם כן נשמור אותו ב-state, ואם לא נשים מערך ריק כדי למנוע קריסה
+      setResults(Array.isArray(data) ? data : []);
+    } catch (error) {
+      // במקרה של שגיאה מדפיסים אותה ל-console בשביל debugging
+      console.error("Error loading results:", error);
+    } finally {
+      // בסיום הטעינה, גם אם הצליח וגם אם נכשל, מכבים loading
+      setIsLoading(false);
     }
-    loadResults();
-  }, [user.id]);
+  }
 
+  // מפעילים את טעינת הציונים כאשר הדף נטען או כאשר user.id משתנה
+  loadResults();
+}, [user.id]);
   if (isLoading) return <div className="page-card"><p>Loading your grades...</p></div>;
 
   return (

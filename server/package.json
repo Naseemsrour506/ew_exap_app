@@ -1,13 +1,18 @@
-﻿{
-    "version":  "1.0.0",
-    "name":  "web-project-server",
-    "scripts":  {
-                    "start":  "node server.js"
-                },
-    "type":  "module",
-    "dependencies":  {
-                         "express":  "^5.2.1",
-                         "cors":  "^2.8.6"
-                     },
-    "main":  "server.js"
+{
+    "version": "1.0.0",
+    "name": "web-project-server",
+    "scripts": {
+        "start": "node src/index.js",
+        "dev": "node src/index.js",
+        "seed": "node src/db/seed.js",
+        "test-db": "node src/db/test-db.js"
+    },
+    "type": "module",
+    "dependencies": {
+        "cors": "^2.8.6",
+        "dotenv": "^17.4.2",
+        "express": "^5.2.1",
+        "pg": "^8.21.0"
+    },
+    "main": "src/index.js"
 }
