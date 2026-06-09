@@ -112,6 +112,19 @@ class ExamService {
     return response.ok;
   }
 
+  static async getRegisteredStudentsByExamId(examId) {
+    try {
+      const response = await fetch(`${API_URL}/${examId}/registered-students`);
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error(`Error loading registered students for exam ${examId}:`, error);
+      throw error;
+    }
+  }
+
   static async changeExamStatus(examId, newStatus) {
     const exam = await this.getExamById(examId);
 

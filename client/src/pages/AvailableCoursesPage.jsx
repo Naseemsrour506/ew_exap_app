@@ -29,6 +29,7 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
       const success = await CourseService.joinCourse(user.id, courseId);
       if (success) {
         NotifyService.success("You have successfully joined the course!");
+        await loadCourses();
         onCourseJoined(); // Trigger a state update in App.jsx
       } else {
         NotifyService.error("Failed to join course. You might already be enrolled.");
@@ -42,7 +43,9 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
 
   const isEnrolled = (courseId) => {
     const course = courses.find(c => String(c.id) === String(courseId));
-    return course && course.studentIds && course.studentIds.some(id => String(id) === String(user.id));
+    const courseHasStudent = course && course.studentIds && course.studentIds.some(id => String(id) === String(user.id));
+    const userHasCourse = Array.isArray(user?.courses) && user.courses.some(id => String(id) === String(courseId));
+    return courseHasStudent || userHasCourse;
   };
 
   if (isLoading) return <div className="page-card"><p>Loading available courses...</p></div>;

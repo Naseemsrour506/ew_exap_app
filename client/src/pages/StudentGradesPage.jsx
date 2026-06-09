@@ -3,9 +3,9 @@ import ResultService from '../services/ResultService';
 
 function StudentGradesPage({ user }) {
   const [results, setResults] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);מ
+  const [isLoading, setIsLoading] = useState(true);
 
-useEffect(() => {
+  useEffect(() => {
   async function loadResults() {
     try {
       // מתחילים טעינה של ציוני הסטודנט

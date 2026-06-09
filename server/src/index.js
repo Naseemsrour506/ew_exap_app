@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import pool from "./db/connect.js";
 
 const app = express();
 const PORT = 3001;
@@ -158,6 +159,40 @@ app.post("/api/registrations", (req, res) => {
 // --- 3. OTHER ROUTES ---
 
 app.get("/api/exams", (req, res) => res.json(exams));
+app.get("/api/exams/:examId/registered-students", async (req, res) => {
+  const examId = parseInt(req.params.examId, 10);
+
+  if (Number.isNaN(examId)) {
+    return res.status(400).json({ message: "Invalid examId" });
+  }
+
+  try {
+    const query = `
+      SELECT s.id AS student_id,
+             s.name,
+             s.email
+      FROM registrations r
+      JOIN students s ON s.id = r.student_id
+      WHERE r.exam_id = $1
+      ORDER BY s.name
+    `;
+
+    const { rows } = await pool.query(query, [examId]);
+
+    const response = rows.map((row) => ({
+      studentId: row.student_id,
+      name: row.name,
+      email: row.email,
+      registrationDate: null,
+    }));
+
+    res.json(response);
+  } catch (error) {
+    console.error("Error loading registered students:", error);
+    res.status(500).json({ message: "Failed to load registered students" });
+  }
+});
+
 app.get("/api/exams/:id", (req, res) => {
   const exam = exams.find((e) => String(e.id) === String(req.params.id));
   if (!exam) return res.status(404).json({ message: "Exam not found" });

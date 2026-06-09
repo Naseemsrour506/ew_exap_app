@@ -9,10 +9,36 @@ function TeacherExamsPage({ user, onOpenCreate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
+  const [expandedExamId, setExpandedExamId] = useState(null);
+  const [registeredStudents, setRegisteredStudents] = useState([]);
+  const [studentLoading, setStudentLoading] = useState(false);
+  const [studentError, setStudentError] = useState(null);
   
   // Search and Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  const handleToggleRegisteredStudents = async (examId) => {
+    if (expandedExamId === examId) {
+      setExpandedExamId(null);
+      setStudentError(null);
+      return;
+    }
+
+    setExpandedExamId(examId);
+    setStudentLoading(true);
+    setStudentError(null);
+    setRegisteredStudents([]);
+
+    try {
+      const students = await ExamService.getRegisteredStudentsByExamId(examId);
+      setRegisteredStudents(Array.isArray(students) ? students : []);
+    } catch (err) {
+      setStudentError('Failed to load registered students.');
+    } finally {
+      setStudentLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (user && user.id) {
@@ -318,14 +344,50 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                       <strong>{exam.questions?.length || 0}</strong> Questions | 
                       <strong> {exam.registeredCount || 0}</strong> Registered
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                       {exam.status !== 'completed' && (
                         <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', padding: '6px 12px' }}>Edit</button>
                       )}
                       <button onClick={() => handleDuplicate(exam)} style={{ backgroundColor: '#6366f1', padding: '6px 12px' }}>Duplicate</button>
                       <button onClick={() => handleDelete(exam.id)} className="danger" style={{ padding: '6px 12px' }}>Delete</button>
+                      <button onClick={() => handleToggleRegisteredStudents(exam.id)} style={{ backgroundColor: '#0ea5e9', padding: '6px 12px' }}>
+                        {expandedExamId === exam.id ? 'Hide Registered Students' : 'View Registered Students'}
+                      </button>
                     </div>
                   </div>
+
+                  {expandedExamId === exam.id && (
+                    <div style={{ marginTop: '20px', padding: '20px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+                      {studentLoading ? (
+                        <p>Loading registered students...</p>
+                      ) : studentError ? (
+                        <p style={{ color: '#dc2626' }}>{studentError}</p>
+                      ) : registeredStudents.length === 0 ? (
+                        <p style={{ color: '#64748b' }}>No students registered yet.</p>
+                      ) : (
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                            <thead>
+                              <tr>
+                                <th style={{ textAlign: 'left', padding: '10px', borderBottom: '1px solid #e2e8f0' }}>Student Name</th>
+                                <th style={{ textAlign: 'left', padding: '10px', borderBottom: '1px solid #e2e8f0' }}>Email</th>
+                                <th style={{ textAlign: 'left', padding: '10px', borderBottom: '1px solid #e2e8f0' }}>Registration Date</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {registeredStudents.map((student) => (
+                                <tr key={student.studentId}>
+                                  <td style={{ padding: '10px', borderBottom: '1px solid #e2e8f0' }}>{student.name}</td>
+                                  <td style={{ padding: '10px', borderBottom: '1px solid #e2e8f0' }}>{student.email}</td>
+                                  <td style={{ padding: '10px', borderBottom: '1px solid #e2e8f0' }}>{student.registrationDate || 'N/A'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
