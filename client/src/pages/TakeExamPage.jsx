@@ -1,8 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ResultService from '../services/ResultService';
+import RegistrationService from '../services/RegistrationService';
+import ExamService from '../services/ExamService';
 
 function TakeExamPage({ exam, user, onFinish }) {
   const [answers, setAnswers] = useState({});
+  const [registrations, setRegistrations] = useState([]);
+  const [registeredExams, setRegisteredExams] = useState([]);
+  const [regsLoading, setRegsLoading] = useState(true);
+  const [regsError, setRegsError] = useState(null);
+
+  // Timer (seconds remaining) for the current exam only
+  const [remainingSeconds, setRemainingSeconds] = useState(() => (exam.duration || 0) * 60);
+  const timerRef = useRef(null);
 
   const handleOptionChange = (questionId, optionIndex) => {
     setAnswers({
@@ -38,15 +48,105 @@ function TakeExamPage({ exam, user, onFinish }) {
     }
   };
 
+  useEffect(() => {
+    let mounted = true;
+    async function loadRegs() {
+      setRegsLoading(true);
+      setRegsError(null);
+      try {
+        const regs = await RegistrationService.getRegistrationsByStudentId(user.id);
+        if (!mounted) return;
+        setRegistrations(regs || []);
+
+        // Load exam details for each registration (one-by-one, not bulk updates)
+        const examsList = [];
+        for (const r of regs || []) {
+          try {
+            const ex = await ExamService.getExamById(r.examId);
+            if (ex) examsList.push({ registration: r, exam: ex });
+          } catch (e) {
+            // ignore single exam load failures
+            console.error('Failed loading exam for registration', r, e);
+          }
+        }
+
+        if (mounted) setRegisteredExams(examsList);
+      } catch (err) {
+        console.error('Failed to load registrations', err);
+        if (mounted) setRegsError('Failed to load your exams.');
+      } finally {
+        if (mounted) setRegsLoading(false);
+      }
+    }
+
+    loadRegs();
+
+    return () => { mounted = false; };
+  }, [user.id]);
+
+  // Start a countdown timer for the current exam only. Updates a single state (remainingSeconds).
+  useEffect(() => {
+    // initialize remaining seconds from exam.duration when exam changes
+    setRemainingSeconds((exam.duration || 0) * 60);
+
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    timerRef.current = setInterval(() => {
+      setRemainingSeconds(prev => {
+        if (prev <= 1) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [exam.id, exam.duration]);
+
+  const formatTime = (secs) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = Math.floor(secs % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
   return (
     <div className="page-card" style={{ maxWidth: '850px' }}>
       <div style={{ textAlign: 'center', marginBottom: '40px', borderBottom: '1px solid #f1f5f9', paddingBottom: '20px' }}>
         <h2 style={{ marginBottom: '8px' }}>{exam.title}</h2>
         <p style={{ color: '#64748b', fontSize: '1.1rem' }}>{exam.description}</p>
-        <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'center', gap: '20px', fontSize: '0.9rem', color: '#64748b' }}>
+        <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'center', gap: '20px', fontSize: '0.9rem', color: '#64748b', flexWrap: 'wrap' }}>
           <span>Duration: <strong>{exam.duration} mins</strong></span>
           <span>Questions: <strong>{exam.questions.length}</strong></span>
           <span>Student: <strong>{user.fullName}</strong></span>
+          <span>Student ID: <strong>{user.id}</strong></span>
+          <span>Time Remaining: <strong>{formatTime(remainingSeconds)}</strong></span>
+        </div>
+
+        <div style={{ marginTop: '18px', textAlign: 'left', maxWidth: '700px', marginLeft: 'auto', marginRight: 'auto' }}>
+          <h4 style={{ margin: '6px 0' }}>Your Exams</h4>
+          {regsLoading ? (
+            <p style={{ color: '#64748b' }}>Loading your exams...</p>
+          ) : regsError ? (
+            <p style={{ color: '#dc2626' }}>{regsError}</p>
+          ) : registeredExams.length === 0 ? (
+            <p style={{ color: '#64748b' }}>You have no registered exams.</p>
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {registeredExams.map((re) => (
+                <div key={re.exam.id} style={{ padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '12px', background: re.exam.id === exam.id ? '#eef2ff' : 'white' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 700 }}>{re.exam.title}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>ID: {re.exam.id} {re.exam.id === exam.id && <span style={{ fontWeight: 800, color: '#0ea5e9' }}>(Current)</span>}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
