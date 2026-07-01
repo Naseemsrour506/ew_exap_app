@@ -9,6 +9,13 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
+// Request logger must run BEFORE any route that ends the request,
+// otherwise those routes (e.g. /api/auth/*) are never logged.
+app.use((req, res, next) => {
+  console.log(`Incoming request: ${req.method} ${req.url}`);
+  next();
+});
+
 app.use("/api/auth", authRoutes);
 
 app.get("/api/ping", (req, res) => {
@@ -16,11 +23,6 @@ app.get("/api/ping", (req, res) => {
     success: true,
     message: "Backend is running",
   });
-});
-
-app.use((req, res, next) => {
-  console.log(`Incoming request: ${req.method} ${req.url}`);
-  next();
 });
 
 function toSlug(text) {
