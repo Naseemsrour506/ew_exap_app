@@ -34,3 +34,26 @@ export function requireAuth(req, res, next) {
       .json({ success: false, message: "Invalid or expired token" });
   }
 }
+
+// Restricts a route to one or more roles. Must run AFTER requireAuth,
+// which populates req.user.
+//   - no authenticated user / role -> 401
+//   - role not in the allowed list -> 403
+// Usage: app.post("/api/exams", requireAuth, requireRole("teacher"), handler)
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !req.user.role) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
+    }
+
+    if (!roles.includes(req.user.role)) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Forbidden: insufficient role" });
+    }
+
+    next();
+  };
+}
