@@ -204,7 +204,14 @@ async function seed() {
     );
 
     const examId1 = firstExamRes.rows[0].id;
+    await pool.query(
+  `INSERT INTO registrations (student_id, exam_id)
+   VALUES ($1, $2)
+   ON CONFLICT (student_id, exam_id) DO NOTHING`,
+  [studentId1, examId1]
+);
 
+console.log("🧾 Registrations seeded");
     await pool.query(
       `INSERT INTO results
        (student_id, exam_id, score, total_questions, feedback)

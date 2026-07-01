@@ -3,255 +3,639 @@ import cors from "cors";
 import pool from "./db/connect.js";
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// --- 1. PING ROUTE (Immediately after middleware) ---
 app.get("/api/ping", (req, res) => {
   res.json({
     success: true,
-    message: "Backend is running"
+    message: "Backend is running",
   });
 });
 
-// Global logger to debug 404s
 app.use((req, res, next) => {
   console.log(`Incoming request: ${req.method} ${req.url}`);
   next();
 });
 
-// --- IN-MEMORY DATA ---
-let exams = [
-  {
-    id: "1",
-    title: "React Basics Exam",
-    courseId: "react-basics",
-    teacherId: "t1",
-    date: "2026-06-15",
-    duration: "90",
-    location: "Room 101",
-    description: "Basic exam about React components, props and state.",
-    status: "registration_open",
-    registeredCount: 12,
-    maxStudents: 30,
-    questions: [
-      { id: 1, text: "What is React mainly used for?", options: ["Database management", "Building user interfaces", "Operating systems", "File compression"], correctAnswerIndex: 1 },
-      { id: 2, text: "What is a component in React?", options: ["A reusable UI part", "A database table", "A CSS file only", "A server request"], correctAnswerIndex: 0 }
-    ]
-  },
-  {
-    id: "2",
-    title: "JavaScript Advanced Quiz",
-    courseId: "javascript-advanced",
-    teacherId: "t1",
-    date: "2026-06-20",
-    duration: "60",
-    location: "Online",
-    description: "Quiz about advanced JavaScript concepts.",
-    status: "scheduled",
-    registeredCount: 0,
-    maxStudents: 20,
-    questions: [
-      { id: 3, text: "What does filter return?", options: ["A single item", "A new filtered array", "The first matching item", "Nothing"], correctAnswerIndex: 1 }
-    ]
-  },
-  {
-    id: "3",
-    title: "Closed React Practice",
-    courseId: "react-basics",
-    teacherId: "t1",
-    date: "2026-05-10",
-    duration: "120",
-    location: "Room 202",
-    description: "Old practice exam that is already completed.",
-    status: "completed",
-    registeredCount: 30,
-    maxStudents: 30,
-    questions: [
-      { id: 4, text: "What does useState do?", options: ["Stores component state", "Deletes components", "Creates CSS", "Runs Git commands"], correctAnswerIndex: 0 }
-    ]
-  },
-  {
-    id: "4",
-    title: "Draft Exam",
-    courseId: "react-basics",
-    teacherId: "t1",
-    date: "2026-07-01",
-    duration: "45",
-    location: "Online",
-    description: "A draft exam not yet visible to students.",
-    status: "draft",
-    registeredCount: 0,
-    maxStudents: 30,
-    questions: [
-      { id: 5, text: "Sample Question?", options: ["A", "B", "C", "D"], correctAnswerIndex: 0 }
-    ]
-  }
-];
+function toSlug(text) {
+  return String(text || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-");
+}
 
-let results = [
-  { id: 1, studentId: "s1", examId: "1", examTitle: "React Basics Exam", studentName: "Naseem Srour", score: 2, totalQuestions: 2, date: new Date().toISOString(), feedback: "Great job!" }
-];
+function legacyStudentId(dbId) {
+  return `s${dbId}`;
+}
 
-let registrations = [];
+function legacyTeacherId(dbId) {
+  return `t${dbId}`;
+}
 
-let courses = [
-  { id: "react-basics", title: "React Basics", description: "Introduction to React components, props and state.", teacherId: "t1", studentIds: ["s1", "s2"] },
-  { id: "javascript-advanced", title: "JavaScript Advanced", description: "Advanced JavaScript concepts and project structure.", teacherId: "t1", studentIds: ["s2", "s3"] }
-];
+function normalizeLegacyNumber(value, prefix) {
+  const str = String(value);
 
-// --- 2. REGISTRATION ROUTES ---
-
-app.get("/api/registrations/student/:studentId", (req, res) => {
-  console.log("GET registrations for student:", req.params.studentId);
-  const filtered = registrations.filter(r => String(r.studentId) === String(req.params.studentId));
-  res.json(filtered);
-});
-
-app.post("/api/registrations", (req, res) => {
-  console.log("POST /api/registrations body:", req.body);
-  const { studentId, examId } = req.body;
-  
-  if (!studentId || !examId) {
-    return res.status(400).json({ success: false, message: "studentId and examId are required" });
+  if (/^\d+$/.test(str)) {
+    return Number(str);
   }
 
-  const examIndex = exams.findIndex(e => String(e.id) === String(examId));
-  if (examIndex === -1) {
-    return res.status(404).json({ success: false, message: "Exam not found" });
+  if (str.startsWith(prefix)) {
+    const numberPart = str.slice(prefix.length);
+    if (/^\d+$/.test(numberPart)) {
+      return Number(numberPart);
+    }
   }
 
-  const exam = exams[examIndex];
-  if (exam.status !== 'registration_open') {
-    return res.status(400).json({ success: false, message: "Registration is not open for this exam" });
-  }
-  if (exam.maxStudents > 0 && exam.registeredCount >= exam.maxStudents) {
-    return res.status(400).json({ success: false, message: "Exam is full" });
-  }
+  return null;
+}
 
-  const alreadyRegistered = registrations.find(r => 
-    String(r.studentId) === String(studentId) && String(r.examId) === String(examId)
+function normalizeStudentId(value) {
+  return normalizeLegacyNumber(value, "s");
+}
+
+function normalizeTeacherId(value) {
+  return normalizeLegacyNumber(value, "t");
+}
+
+async function normalizeCourseId(value) {
+  const str = String(value);
+  const result = await pool.query(
+    `
+    SELECT id
+    FROM courses
+    WHERE id::text = $1
+       OR LOWER(REPLACE(title, ' ', '-')) = $1
+    LIMIT 1
+    `,
+    [str]
   );
-  if (alreadyRegistered) {
-    return res.status(400).json({ success: false, message: "Already registered" });
+
+  if (result.rows.length === 0) {
+    return null;
   }
 
-  const newReg = {
-    id: "reg-" + Date.now(),
-    studentId,
-    examId,
-    registeredAt: new Date().toISOString()
+  return result.rows[0].id;
+}
+
+function mapExam(row) {
+  return {
+    id: String(row.id),
+    title: row.title,
+    courseId: row.course_slug,
+    dbCourseId: row.course_id,
+    teacherId: legacyTeacherId(row.teacher_id),
+    dbTeacherId: row.teacher_id,
+    date: row.date,
+    duration: row.duration,
+    location: row.location,
+    description: row.description,
+    status: row.status,
+    maxStudents: row.max_students,
+    registeredCount: Number(row.registered_count || 0),
+    questions: row.questions || [],
+    createdAt: row.created_at,
   };
+}
 
-  registrations.push(newReg);
-  exams[examIndex].registeredCount = (exams[examIndex].registeredCount || 0) + 1;
+function mapResult(row) {
+  return {
+    id: row.id,
+    studentId: legacyStudentId(row.student_id),
+    examId: String(row.exam_id),
+    examTitle: row.exam_title,
+    studentName: row.student_name,
+    score: row.score === null ? null : Number(row.score),
+    totalQuestions: row.total_questions,
+    date: row.completed_at,
+    feedback: row.feedback,
+  };
+}
 
-  res.status(201).json({
-    success: true,
-    registration: newReg,
-    exam: exams[examIndex]
-  });
+async function getExamById(examId) {
+  const result = await pool.query(
+    `
+    SELECT
+      e.*,
+      LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+      COALESCE(
+        (SELECT COUNT(*) FROM registrations r WHERE r.exam_id = e.id),
+        0
+      ) AS registered_count
+    FROM exams e
+    JOIN courses c ON c.id = e.course_id
+    WHERE e.id = $1
+    `,
+    [examId]
+  );
+
+  if (result.rows.length === 0) {
+    return null;
+  }
+
+  return mapExam(result.rows[0]);
+}
+
+/* =========================
+   REGISTRATIONS ROUTES
+========================= */
+
+app.get("/api/registrations/student/:studentId", async (req, res) => {
+  const studentId = normalizeStudentId(req.params.studentId);
+
+  if (!studentId) {
+    return res.status(400).json({ message: "Invalid studentId" });
+  }
+
+  try {
+    const result = await pool.query(
+      `
+      SELECT *
+      FROM registrations
+      WHERE student_id = $1
+      ORDER BY registered_at DESC
+      `,
+      [studentId]
+    );
+
+    const registrations = result.rows.map((row) => ({
+      id: String(row.id),
+      studentId: legacyStudentId(row.student_id),
+      examId: String(row.exam_id),
+      registeredAt: row.registered_at,
+    }));
+
+    res.json(registrations);
+  } catch (error) {
+    console.error("Error loading registrations:", error);
+    res.status(500).json({ message: "Failed to load registrations" });
+  }
 });
 
-// --- 3. OTHER ROUTES ---
+app.post("/api/registrations", async (req, res) => {
+  const studentId = normalizeStudentId(req.body.studentId);
+  const examId = Number(req.body.examId);
 
-app.get("/api/exams", (req, res) => res.json(exams));
+  if (!studentId || !examId) {
+    return res.status(400).json({
+      success: false,
+      message: "studentId and examId are required",
+    });
+  }
+
+  try {
+    const exam = await getExamById(examId);
+
+    if (!exam) {
+      return res.status(404).json({
+        success: false,
+        message: "Exam not found",
+      });
+    }
+
+    if (exam.status !== "registration_open") {
+      return res.status(400).json({
+        success: false,
+        message: "Registration is not open for this exam",
+      });
+    }
+
+    if (exam.maxStudents > 0 && exam.registeredCount >= exam.maxStudents) {
+      return res.status(400).json({
+        success: false,
+        message: "Exam is full",
+      });
+    }
+
+    const inserted = await pool.query(
+      `
+      INSERT INTO registrations (student_id, exam_id)
+      VALUES ($1, $2)
+      RETURNING *
+      `,
+      [studentId, examId]
+    );
+
+    const updatedExam = await getExamById(examId);
+
+    res.status(201).json({
+      success: true,
+      registration: {
+        id: String(inserted.rows[0].id),
+        studentId: legacyStudentId(inserted.rows[0].student_id),
+        examId: String(inserted.rows[0].exam_id),
+        registeredAt: inserted.rows[0].registered_at,
+      },
+      exam: updatedExam,
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(400).json({
+        success: false,
+        message: "Already registered",
+      });
+    }
+
+    console.error("Error creating registration:", error);
+    res.status(500).json({ message: "Failed to register for exam" });
+  }
+});
+
+/* =========================
+   EXAMS ROUTES
+========================= */
+
+app.get("/api/exams", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        e.*,
+        LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+        COALESCE(
+          (SELECT COUNT(*) FROM registrations r WHERE r.exam_id = e.id),
+          0
+        ) AS registered_count
+      FROM exams e
+      JOIN courses c ON c.id = e.course_id
+      ORDER BY e.id
+      `
+    );
+
+    res.json(result.rows.map(mapExam));
+  } catch (error) {
+    console.error("Error loading exams:", error);
+    res.status(500).json({ message: "Failed to load exams" });
+  }
+});
+
 app.get("/api/exams/:examId/registered-students", async (req, res) => {
-  const examId = parseInt(req.params.examId, 10);
+  const examId = Number(req.params.examId);
 
-  if (Number.isNaN(examId)) {
+  if (!examId) {
     return res.status(400).json({ message: "Invalid examId" });
   }
 
   try {
-    const query = `
-      SELECT s.id AS student_id,
-             s.name,
-             s.email
+    const result = await pool.query(
+      `
+      SELECT
+        s.id AS student_id,
+        s.name,
+        s.email,
+        r.registered_at
       FROM registrations r
       JOIN students s ON s.id = r.student_id
       WHERE r.exam_id = $1
       ORDER BY s.name
-    `;
+      `,
+      [examId]
+    );
 
-    const { rows } = await pool.query(query, [examId]);
-
-    const response = rows.map((row) => ({
-      studentId: row.student_id,
+    const students = result.rows.map((row) => ({
+      studentId: legacyStudentId(row.student_id),
+      dbStudentId: row.student_id,
       name: row.name,
       email: row.email,
-      registrationDate: null,
+      registrationDate: row.registered_at,
     }));
 
-    res.json(response);
+    res.json(students);
   } catch (error) {
     console.error("Error loading registered students:", error);
     res.status(500).json({ message: "Failed to load registered students" });
   }
 });
 
-app.get("/api/exams/:id", (req, res) => {
-  const exam = exams.find((e) => String(e.id) === String(req.params.id));
-  if (!exam) return res.status(404).json({ message: "Exam not found" });
-  res.json(exam);
-});
+app.get("/api/exams/:id", async (req, res) => {
+  const examId = Number(req.params.id);
 
-app.get("/api/courses", (req, res) => res.json(courses));
-app.post("/api/courses/join", (req, res) => {
-  const { studentId, courseId } = req.body;
-  const courseIndex = courses.findIndex(c => String(c.id) === String(courseId));
-  if (courseIndex === -1) return res.status(404).json({ message: "Course not found" });
-  if (!courses[courseIndex].studentIds.includes(studentId)) {
-    courses[courseIndex].studentIds.push(studentId);
+  if (!examId) {
+    return res.status(400).json({ message: "Invalid exam id" });
   }
-  res.json({ success: true, course: courses[courseIndex] });
-});
 
-app.post("/api/exams", (req, res) => {
-  const newExam = { ...req.body, id: Date.now().toString() };
-  exams.push(newExam);
-  res.status(201).json(newExam);
-});
+  try {
+    const exam = await getExamById(examId);
 
-app.put("/api/exams/:id", (req, res) => {
-  const index = exams.findIndex((e) => String(e.id) === String(req.params.id));
-  if (index === -1) return res.status(404).json({ message: "Exam not found" });
-  exams[index] = { ...req.body, id: req.params.id };
-  res.json(exams[index]);
-});
+    if (!exam) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
 
-app.delete("/api/exams/:id", (req, res) => {
-  const index = exams.findIndex((e) => String(e.id) === String(req.params.id));
-  if (index === -1) return res.status(404).json({ message: "Exam not found" });
-  exams.splice(index, 1);
-  res.json({ message: "Exam deleted" });
-});
-
-app.get("/api/results", (req, res) => {
-  let filteredResults = results;
-  if (req.query.studentId) filteredResults = filteredResults.filter(r => String(r.studentId) === String(req.query.studentId));
-  if (req.query.teacherId) {
-    const teacherExamIds = exams.filter(e => String(e.teacherId) === String(req.query.teacherId)).map(e => String(e.id));
-    filteredResults = filteredResults.filter(r => teacherExamIds.includes(String(r.examId)));
+    res.json(exam);
+  } catch (error) {
+    console.error("Error loading exam:", error);
+    res.status(500).json({ message: "Failed to load exam" });
   }
-  res.json(filteredResults);
 });
 
-app.post("/api/results", (req, res) => {
-  const newResult = { ...req.body, id: Date.now(), date: new Date().toISOString() };
-  results.push(newResult);
-  res.status(201).json(newResult);
+app.post("/api/exams", async (req, res) => {
+  try {
+    const courseId = await normalizeCourseId(req.body.courseId);
+    const teacherId = normalizeTeacherId(req.body.teacherId) || 1;
+
+    if (!courseId) {
+      return res.status(400).json({ message: "Invalid courseId" });
+    }
+
+    const result = await pool.query(
+      `
+      INSERT INTO exams
+      (title, course_id, teacher_id, date, duration, location, description, status, max_students, questions)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING id
+      `,
+      [
+        req.body.title,
+        courseId,
+        teacherId,
+        req.body.date,
+        Number(req.body.duration),
+        req.body.location || null,
+        req.body.description || null,
+        req.body.status || "draft",
+        Number(req.body.maxStudents || 0),
+        JSON.stringify(req.body.questions || []),
+      ]
+    );
+
+    const newExam = await getExamById(result.rows[0].id);
+    res.status(201).json(newExam);
+  } catch (error) {
+    console.error("Error creating exam:", error);
+    res.status(500).json({ message: "Failed to create exam" });
+  }
 });
 
-// --- 4. 404 CATCH-ALL (Last route) ---
+app.put("/api/exams/:id", async (req, res) => {
+  const examId = Number(req.params.id);
+
+  if (!examId) {
+    return res.status(400).json({ message: "Invalid exam id" });
+  }
+
+  try {
+    const courseId = await normalizeCourseId(req.body.courseId);
+    const teacherId = normalizeTeacherId(req.body.teacherId) || 1;
+
+    if (!courseId) {
+      return res.status(400).json({ message: "Invalid courseId" });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE exams
+      SET
+        title = $1,
+        course_id = $2,
+        teacher_id = $3,
+        date = $4,
+        duration = $5,
+        location = $6,
+        description = $7,
+        status = $8,
+        max_students = $9,
+        questions = $10
+      WHERE id = $11
+      RETURNING id
+      `,
+      [
+        req.body.title,
+        courseId,
+        teacherId,
+        req.body.date,
+        Number(req.body.duration),
+        req.body.location || null,
+        req.body.description || null,
+        req.body.status || "draft",
+        Number(req.body.maxStudents || 0),
+        JSON.stringify(req.body.questions || []),
+        examId,
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
+
+    const updatedExam = await getExamById(examId);
+    res.json(updatedExam);
+  } catch (error) {
+    console.error("Error updating exam:", error);
+    res.status(500).json({ message: "Failed to update exam" });
+  }
+});
+
+app.delete("/api/exams/:id", async (req, res) => {
+  const examId = Number(req.params.id);
+
+  if (!examId) {
+    return res.status(400).json({ message: "Invalid exam id" });
+  }
+
+  try {
+    const result = await pool.query(
+      "DELETE FROM exams WHERE id = $1 RETURNING id",
+      [examId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
+
+    res.json({ message: "Exam deleted" });
+  } catch (error) {
+    console.error("Error deleting exam:", error);
+    res.status(500).json({ message: "Failed to delete exam" });
+  }
+});
+
+/* =========================
+   COURSES ROUTES
+========================= */
+
+app.get("/api/courses", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        c.*,
+        LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+        COALESCE(
+          json_agg(sc.student_id) FILTER (WHERE sc.student_id IS NOT NULL),
+          '[]'
+        ) AS student_ids
+      FROM courses c
+      LEFT JOIN student_courses sc ON sc.course_id = c.id
+      GROUP BY c.id
+      ORDER BY c.id
+      `
+    );
+
+    const courses = result.rows.map((row) => ({
+      id: row.course_slug,
+      dbId: row.id,
+      title: row.title,
+      description: row.description,
+      teacherId: legacyTeacherId(row.teacher_id),
+      dbTeacherId: row.teacher_id,
+      studentIds: row.student_ids.map((id) => legacyStudentId(id)),
+      createdAt: row.created_at,
+    }));
+
+    res.json(courses);
+  } catch (error) {
+    console.error("Error loading courses:", error);
+    res.status(500).json({ message: "Failed to load courses" });
+  }
+});
+
+app.post("/api/courses/join", async (req, res) => {
+  const studentId = normalizeStudentId(req.body.studentId);
+
+  if (!studentId) {
+    return res.status(400).json({ message: "Invalid studentId" });
+  }
+
+  try {
+    const courseId = await normalizeCourseId(req.body.courseId);
+
+    if (!courseId) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    await pool.query(
+      `
+      INSERT INTO student_courses (student_id, course_id)
+      VALUES ($1, $2)
+      ON CONFLICT (student_id, course_id) DO NOTHING
+      `,
+      [studentId, courseId]
+    );
+
+    res.json({
+      success: true,
+      studentId: legacyStudentId(studentId),
+      courseId: req.body.courseId,
+    });
+  } catch (error) {
+    console.error("Error joining course:", error);
+    res.status(500).json({ message: "Failed to join course" });
+  }
+});
+
+/* =========================
+   RESULTS ROUTES
+========================= */
+
+app.get("/api/results", async (req, res) => {
+  try {
+    const conditions = [];
+    const values = [];
+
+    if (req.query.studentId) {
+      const studentId = normalizeStudentId(req.query.studentId);
+
+      if (!studentId) {
+        return res.status(400).json({ message: "Invalid studentId" });
+      }
+
+      values.push(studentId);
+      conditions.push(`r.student_id = $${values.length}`);
+    }
+
+    if (req.query.teacherId) {
+      const teacherId = normalizeTeacherId(req.query.teacherId);
+
+      if (!teacherId) {
+        return res.status(400).json({ message: "Invalid teacherId" });
+      }
+
+      values.push(teacherId);
+      conditions.push(`e.teacher_id = $${values.length}`);
+    }
+
+    const whereSql =
+      conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const result = await pool.query(
+      `
+      SELECT
+        r.*,
+        e.title AS exam_title,
+        s.name AS student_name
+      FROM results r
+      JOIN exams e ON e.id = r.exam_id
+      JOIN students s ON s.id = r.student_id
+      ${whereSql}
+      ORDER BY r.completed_at DESC
+      `,
+      values
+    );
+
+    res.json(result.rows.map(mapResult));
+  } catch (error) {
+    console.error("Error loading results:", error);
+    res.status(500).json({ message: "Failed to load results" });
+  }
+});
+
+app.post("/api/results", async (req, res) => {
+  const studentId = normalizeStudentId(req.body.studentId);
+  const examId = Number(req.body.examId);
+
+  if (!studentId || !examId) {
+    return res.status(400).json({ message: "Invalid studentId or examId" });
+  }
+
+  try {
+    const result = await pool.query(
+      `
+      INSERT INTO results
+      (student_id, exam_id, score, total_questions, feedback)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id
+      `,
+      [
+        studentId,
+        examId,
+        req.body.score,
+        req.body.totalQuestions,
+        req.body.feedback || null,
+      ]
+    );
+
+    const saved = await pool.query(
+      `
+      SELECT
+        r.*,
+        e.title AS exam_title,
+        s.name AS student_name
+      FROM results r
+      JOIN exams e ON e.id = r.exam_id
+      JOIN students s ON s.id = r.student_id
+      WHERE r.id = $1
+      `,
+      [result.rows[0].id]
+    );
+
+    res.status(201).json(mapResult(saved.rows[0]));
+  } catch (error) {
+    console.error("Error creating result:", error);
+    res.status(500).json({ message: "Failed to save result" });
+  }
+});
+
+/* =========================
+   404
+========================= */
+
 app.use((req, res) => {
-  console.log(`!!! 404 ERROR !!! No route found for: ${req.method} ${req.url}`);
+  console.log(`404: No route found for ${req.method} ${req.url}`);
   res.status(404).json({
     success: false,
-    message: `Route ${req.method} ${req.url} not found.`
+    message: `Route ${req.method} ${req.url} not found.`,
   });
 });
 
