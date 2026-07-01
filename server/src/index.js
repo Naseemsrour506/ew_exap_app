@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import pool from "./db/connect.js";
 import authRoutes from "./routes/auth.routes.js";
+import { requireAuth } from "./middleware/auth.middleware.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -179,7 +180,7 @@ app.get("/api/registrations/student/:studentId", async (req, res) => {
   }
 });
 
-app.post("/api/registrations", async (req, res) => {
+app.post("/api/registrations", requireAuth, async (req, res) => {
   const studentId = normalizeStudentId(req.body.studentId);
   const examId = Number(req.body.examId);
 
@@ -335,7 +336,7 @@ app.get("/api/exams/:id", async (req, res) => {
   }
 });
 
-app.post("/api/exams", async (req, res) => {
+app.post("/api/exams", requireAuth, async (req, res) => {
   try {
     const courseId = await normalizeCourseId(req.body.courseId);
     const teacherId = normalizeTeacherId(req.body.teacherId) || 1;
@@ -373,7 +374,7 @@ app.post("/api/exams", async (req, res) => {
   }
 });
 
-app.put("/api/exams/:id", async (req, res) => {
+app.put("/api/exams/:id", requireAuth, async (req, res) => {
   const examId = Number(req.params.id);
 
   if (!examId) {
@@ -432,7 +433,7 @@ app.put("/api/exams/:id", async (req, res) => {
   }
 });
 
-app.delete("/api/exams/:id", async (req, res) => {
+app.delete("/api/exams/:id", requireAuth, async (req, res) => {
   const examId = Number(req.params.id);
 
   if (!examId) {
@@ -496,7 +497,7 @@ app.get("/api/courses", async (req, res) => {
   }
 });
 
-app.post("/api/courses/join", async (req, res) => {
+app.post("/api/courses/join", requireAuth, async (req, res) => {
   const studentId = normalizeStudentId(req.body.studentId);
 
   if (!studentId) {
@@ -586,7 +587,7 @@ app.get("/api/results", async (req, res) => {
   }
 });
 
-app.post("/api/results", async (req, res) => {
+app.post("/api/results", requireAuth, async (req, res) => {
   const studentId = normalizeStudentId(req.body.studentId);
   const examId = Number(req.body.examId);
 
