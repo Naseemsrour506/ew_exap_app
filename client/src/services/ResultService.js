@@ -1,4 +1,6 @@
-const API_URL = "http://localhost:3001/api/results";
+import { API_ROOT, authHeaders } from './apiConfig';
+
+const API_URL = `${API_ROOT}/results`;
 
 class ResultService {
   static async saveResult(studentId, examId, score, totalQuestions, answers, studentName, examTitle) {
@@ -18,6 +20,7 @@ class ResultService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify(result),
       });

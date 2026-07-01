@@ -1,6 +1,7 @@
 import Exam from '../models/Exam';
+import { API_ROOT, authHeaders } from './apiConfig';
 
-const API_URL = "http://localhost:3001/api/exams";
+const API_URL = `${API_ROOT}/exams`;
 
 class ExamService {
   static mapToExam(e) {
@@ -74,6 +75,7 @@ class ExamService {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders(),
       },
       body: JSON.stringify(newExamData),
     });
@@ -92,6 +94,7 @@ class ExamService {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders(),
       },
       body: JSON.stringify(examData),
     });
@@ -107,6 +110,9 @@ class ExamService {
   static async deleteExam(examId) {
     const response = await fetch(`${API_URL}/${examId}`, {
       method: "DELETE",
+      headers: {
+        ...authHeaders(),
+      },
     });
 
     return response.ok;

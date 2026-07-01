@@ -6,10 +6,10 @@ function LoginPage({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault();
 
-    const user = AuthService.login(email, password);
+    const user = await AuthService.login(email, password);
 
     if (!user) {
       NotifyService.error('Wrong email or password');

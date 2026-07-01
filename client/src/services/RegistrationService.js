@@ -1,4 +1,6 @@
-const API_BASE_URL = "http://localhost:3001/api/registrations";
+import { API_ROOT, authHeaders } from './apiConfig';
+
+const API_BASE_URL = `${API_ROOT}/registrations`;
 
 class RegistrationService {
 static async getRegistrationsByStudentId(studentId) {
@@ -65,6 +67,7 @@ static async registerForExam(studentId, examId) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders(),
       },
       body: JSON.stringify(body),
     });

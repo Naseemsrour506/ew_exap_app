@@ -8,10 +8,10 @@ function RegisterPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('student');
 
-  function handleRegister(event) {
+  async function handleRegister(event) {
     event.preventDefault();
 
-    const result = AuthService.register(fullName, email, password, role);
+    const result = await AuthService.register(fullName, email, password, role);
 
     if (result.success) {
       NotifyService.success(`User ${fullName} registered successfully! You can now login.`);

@@ -1,8 +1,9 @@
 import MockApiService from './MockApiService';
 import StorageService from './StorageService';
 import ConfigurationService from './ConfigurationService';
+import { API_ROOT, authHeaders } from './apiConfig';
 
-const API_BASE_URL = "http://localhost:3001/api/courses";
+const API_BASE_URL = `${API_ROOT}/courses`;
 
 class CourseService {
   static async getAllCourses() {
@@ -29,6 +30,7 @@ class CourseService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify({ studentId, courseId }),
       });
