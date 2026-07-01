@@ -599,8 +599,8 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
     const result = await pool.query(
       `
       INSERT INTO results
-      (student_id, exam_id, score, total_questions, feedback)
-      VALUES ($1, $2, $3, $4, $5)
+      (student_id, exam_id, score, total_questions, feedback, answers)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id
       `,
       [
@@ -609,6 +609,7 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
         req.body.score,
         req.body.totalQuestions,
         req.body.feedback || null,
+        req.body.answers ? JSON.stringify(req.body.answers) : null,
       ]
     );
 

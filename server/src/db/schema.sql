@@ -77,5 +77,6 @@ CREATE TABLE results (
     score DECIMAL(5, 2),
     total_questions INTEGER,
     feedback TEXT,
+    answers JSONB,
     completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
