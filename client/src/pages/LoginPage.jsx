@@ -21,7 +21,7 @@ function LoginPage({ onLogin }) {
   }
 
   return (
-    <div className="page-card">
+    <div className="page-card auth-card">
       <h2>Login</h2>
 
       <form onSubmit={handleLogin}>

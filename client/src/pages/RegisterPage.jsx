@@ -25,7 +25,7 @@ function RegisterPage() {
   }
 
   return (
-    <div className="page-card">
+    <div className="page-card auth-card">
       <h2>Register</h2>
 
       <form onSubmit={handleRegister}>
