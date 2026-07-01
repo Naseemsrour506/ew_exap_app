@@ -1,4 +1,5 @@
 import pool from "./connect.js";
+import bcrypt from "bcryptjs";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -8,6 +9,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 async function seed() {
   try {
     console.log("🌱 Starting database seeding...");
+
+    // Hash the shared demo password so seeded users can log in via /api/auth/login.
+    const seededPassword = await bcrypt.hash("password123", 10);
 
     // 1. Run schema.sql
     const schemaPath = path.join(__dirname, "schema.sql");
@@ -24,7 +28,7 @@ async function seed() {
     // 3. Insert teacher
     const teacherRes = await pool.query(
       "INSERT INTO teachers (name, email, password) VALUES ($1, $2, $3) RETURNING id",
-      ["Dr. Smith", "teacher@example.com", "password123"]
+      ["Dr. Smith", "teacher@example.com", seededPassword]
     );
 
     const teacherId = teacherRes.rows[0].id;
@@ -33,12 +37,12 @@ async function seed() {
     // 4. Insert students
     const student1Res = await pool.query(
       "INSERT INTO students (name, email, password) VALUES ($1, $2, $3) RETURNING id",
-      ["Naseem Srour", "naseem@example.com", "password123"]
+      ["Naseem Srour", "naseem@example.com", seededPassword]
     );
 
     const student2Res = await pool.query(
       "INSERT INTO students (name, email, password) VALUES ($1, $2, $3) RETURNING id",
-      ["John Doe", "john@example.com", "password123"]
+      ["John Doe", "john@example.com", seededPassword]
     );
 
     const studentId1 = student1Res.rows[0].id;

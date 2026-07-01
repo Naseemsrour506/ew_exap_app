@@ -1,12 +1,15 @@
 import express from "express";
 import cors from "cors";
 import pool from "./db/connect.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/auth", authRoutes);
 
 app.get("/api/ping", (req, res) => {
   res.json({
