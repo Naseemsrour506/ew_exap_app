@@ -44,6 +44,13 @@ function TakeExamPage({ exam, user, onFinish }) {
       );
       onFinish();
     } catch (err) {
+      // The server rejects a second submission for the same exam with 409,
+      // surfaced here as an "Exam already submitted" error.
+      if (err && err.message === "Exam already submitted") {
+        alert("You have already submitted this exam.");
+        onFinish();
+        return;
+      }
       alert("Failed to save exam results. Please check your connection.");
     }
   };

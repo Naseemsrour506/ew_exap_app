@@ -590,8 +590,9 @@ app.get("/api/results", async (req, res) => {
 
       values.push(studentId);
       conditions.push(`r.student_id = $${values.length}`);
-      // Students only ever see results a teacher has published.
-      conditions.push("r.published = true");
+      // A student sees ALL of their own rows (published or not) so the client
+      // can tell which exams are already submitted. Grade data on unpublished
+      // rows is masked below.
     }
 
     if (req.query.teacherId) {
@@ -623,7 +624,20 @@ app.get("/api/results", async (req, res) => {
       values
     );
 
-    res.json(result.rows.map(mapResult));
+    let payload = result.rows.map(mapResult);
+
+    // Student view: hide grade data for results the teacher hasn't published
+    // yet. examId/examTitle/date/published remain so the client can mark the
+    // exam as submitted without exposing the score.
+    if (req.query.studentId) {
+      payload = payload.map((r) =>
+        r.published
+          ? r
+          : { ...r, score: null, totalQuestions: null, feedback: null }
+      );
+    }
+
+    res.json(payload);
   } catch (error) {
     console.error("Error loading results:", error);
     res.status(500).json({ message: "Failed to load results" });
@@ -706,6 +720,21 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
 
     if (examRes.rows.length === 0) {
       return res.status(404).json({ message: "Exam not found" });
+    }
+
+    // A student may submit each exam only once. Check for an existing result
+    // before inserting. This is an app-level guard (not atomic) since we are
+    // not changing the schema; a unique constraint would be the airtight fix.
+    const existing = await pool.query(
+      "SELECT 1 FROM results WHERE student_id = $1 AND exam_id = $2",
+      [studentId, examId]
+    );
+
+    if (existing.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Exam already submitted",
+      });
     }
 
     const questions = examRes.rows[0].questions || [];

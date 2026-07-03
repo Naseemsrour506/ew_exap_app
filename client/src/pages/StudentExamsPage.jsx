@@ -14,6 +14,10 @@ function StudentExamsPage({ user, onBeginExam })
   // רשימת המבחנים שהסטודנט כבר סיים
   const [finishedExams, setFinishedExams] = useState([]);
 
+  // מזהי המבחנים שהסטודנט כבר הגיש (פורסמו או לא)
+  // לפי זה נחליף את כפתור Begin Exam בתווית Submitted
+  const [submittedExamIds, setSubmittedExamIds] = useState([]);
+
   // רשימת ההרשמות של הסטודנט למבחנים
   // לפי זה נדע אם להציג Register או ✓ Registered
   const [registrations, setRegistrations] = useState([]);
@@ -64,7 +68,10 @@ function StudentExamsPage({ user, onBeginExam })
       // אם יש לסטודנט תוצאה במבחן מסוים, זה אומר שהוא כבר סיים את המבחן
       // String עוזר לנו להשוות נכון גם אם id אחד הוא מספר והשני הוא טקסט
       const finishedExamIds = studentResults.map(r => String(r.examId));
-      
+
+      // שומרים ב-state את מזהי המבחנים שהוגשו כדי לחסום Begin Exam ברינדור
+      setSubmittedExamIds(finishedExamIds);
+
       // מסננים מתוך המבחנים הזמינים את המבחנים שהסטודנט כבר סיים
       // כלומר נשאיר רק מבחנים שהוא עדיין לא סיים
       const filteredAvailable = availableExams.filter(
@@ -104,6 +111,10 @@ function StudentExamsPage({ user, onBeginExam })
 
   const isRegistered = (examId) => {
     return (registrations || []).some(r => String(r.examId) === String(examId));
+  };
+
+  const isSubmitted = (examId) => {
+    return (submittedExamIds || []).some(id => String(id) === String(examId));
   };
 
 const handleRegister = async (examId) => {
@@ -201,12 +212,14 @@ const getCourseName = (courseId) => {
 
                 {exam.status === 'registration_open' ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    {isRegistered(exam.id) ? (
+                    {isSubmitted(exam.id) ? (
+                      <span style={{ color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>Already submitted</span>
+                    ) : isRegistered(exam.id) ? (
                       <>
                         <span style={{ color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>✓ Registered</span>
-                        <button 
+                        <button
                           onClick={() => onBeginExam(exam)}
-                          style={{ 
+                          style={{
                             backgroundColor: '#10b981',
                             padding: '8px 20px'
                           }}

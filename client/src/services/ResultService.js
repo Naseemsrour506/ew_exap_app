@@ -24,7 +24,17 @@ class ResultService {
         },
         body: JSON.stringify(result),
       });
-      return await response.json();
+
+      const data = await response.json().catch(() => ({}));
+
+      // A duplicate submission is rejected by the server with 409. Surface the
+      // server message so the caller can inform the student instead of treating
+      // the rejection as a successful save.
+      if (!response.ok) {
+        throw new Error(data.message || `Server returned ${response.status}`);
+      }
+
+      return data;
     } catch (error) {
       console.error("Error saving result:", error);
       throw error;

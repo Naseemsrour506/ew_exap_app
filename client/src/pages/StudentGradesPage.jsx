@@ -14,9 +14,15 @@ function StudentGradesPage({ user }) {
       // מביאים את כל התוצאות של הסטודנט המחובר לפי user.id
       const data = await ResultService.getResultsByStudentId(user.id);
 
+      // הפיד מחזיר עכשיו גם תוצאות שטרם פורסמו (כדי לזהות מבחנים שהוגשו).
+      // בדף הציונים מציגים רק תוצאות שפורסמו על ידי המורה.
+      const publishedOnly = Array.isArray(data)
+        ? data.filter((r) => r.published)
+        : [];
+
       // מוודאים שהמידע שחזר הוא באמת מערך
       // אם כן נשמור אותו ב-state, ואם לא נשים מערך ריק כדי למנוע קריסה
-      setResults(Array.isArray(data) ? data : []);
+      setResults(publishedOnly);
     } catch (error) {
       // במקרה של שגיאה מדפיסים אותה ל-console בשביל debugging
       console.error("Error loading results:", error);
