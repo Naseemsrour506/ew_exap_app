@@ -182,7 +182,8 @@ app.get("/api/registrations/student/:studentId", async (req, res) => {
 });
 
 app.post("/api/registrations", requireAuth, requireRole("student"), async (req, res) => {
-  const studentId = normalizeStudentId(req.body.studentId);
+  // Ownership: a student can only register themselves — never trust req.body.studentId.
+  const studentId = req.user.id;
   const examId = Number(req.body.examId);
 
   if (!studentId || !examId) {
@@ -340,7 +341,8 @@ app.get("/api/exams/:id", async (req, res) => {
 app.post("/api/exams", requireAuth, requireRole("teacher"), async (req, res) => {
   try {
     const courseId = await normalizeCourseId(req.body.courseId);
-    const teacherId = normalizeTeacherId(req.body.teacherId) || 1;
+    // Ownership: an exam is always created as the logged-in teacher — never trust req.body.teacherId.
+    const teacherId = req.user.id;
 
     if (!courseId) {
       return res.status(400).json({ message: "Invalid courseId" });
@@ -383,8 +385,22 @@ app.put("/api/exams/:id", requireAuth, requireRole("teacher"), async (req, res) 
   }
 
   try {
+    // Ownership: the exam must exist and belong to this teacher.
+    const existing = await pool.query(
+      "SELECT teacher_id FROM exams WHERE id = $1",
+      [examId]
+    );
+
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
+
+    if (existing.rows[0].teacher_id !== req.user.id) {
+      return res.status(403).json({ message: "You can only edit your own exams" });
+    }
+
     const courseId = await normalizeCourseId(req.body.courseId);
-    const teacherId = normalizeTeacherId(req.body.teacherId) || 1;
+    const teacherId = req.user.id;
 
     if (!courseId) {
       return res.status(400).json({ message: "Invalid courseId" });
@@ -442,14 +458,21 @@ app.delete("/api/exams/:id", requireAuth, requireRole("teacher"), async (req, re
   }
 
   try {
-    const result = await pool.query(
-      "DELETE FROM exams WHERE id = $1 RETURNING id",
+    // Ownership: the exam must exist and belong to this teacher.
+    const existing = await pool.query(
+      "SELECT teacher_id FROM exams WHERE id = $1",
       [examId]
     );
 
-    if (result.rows.length === 0) {
+    if (existing.rows.length === 0) {
       return res.status(404).json({ message: "Exam not found" });
     }
+
+    if (existing.rows[0].teacher_id !== req.user.id) {
+      return res.status(403).json({ message: "You can only delete your own exams" });
+    }
+
+    await pool.query("DELETE FROM exams WHERE id = $1", [examId]);
 
     res.json({ message: "Exam deleted" });
   } catch (error) {
@@ -499,11 +522,8 @@ app.get("/api/courses", async (req, res) => {
 });
 
 app.post("/api/courses/join", requireAuth, requireRole("student"), async (req, res) => {
-  const studentId = normalizeStudentId(req.body.studentId);
-
-  if (!studentId) {
-    return res.status(400).json({ message: "Invalid studentId" });
-  }
+  // Ownership: a student can only enroll themselves — never trust req.body.studentId.
+  const studentId = req.user.id;
 
   try {
     const courseId = await normalizeCourseId(req.body.courseId);
@@ -648,11 +668,12 @@ app.get(
 );
 
 app.post("/api/results", requireAuth, requireRole("student"), async (req, res) => {
-  const studentId = normalizeStudentId(req.body.studentId);
+  // Ownership: a student can only submit results for themselves — never trust req.body.studentId.
+  const studentId = req.user.id;
   const examId = Number(req.body.examId);
 
-  if (!studentId || !examId) {
-    return res.status(400).json({ message: "Invalid studentId or examId" });
+  if (!examId) {
+    return res.status(400).json({ message: "Invalid examId" });
   }
 
   try {
