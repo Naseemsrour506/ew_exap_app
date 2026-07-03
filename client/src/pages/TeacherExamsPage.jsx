@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 import NotifyService from '../services/NotifyService';
+import ResultService from '../services/ResultService';
 import Question from '../models/Question';
 
 function TeacherExamsPage({ user, onOpenCreate }) {
@@ -13,6 +14,12 @@ function TeacherExamsPage({ user, onOpenCreate }) {
   const [registeredStudents, setRegisteredStudents] = useState([]);
   const [studentLoading, setStudentLoading] = useState(false);
   const [studentError, setStudentError] = useState(null);
+
+  // Submissions review (Step 4B)
+  const [expandedSubmissionsExamId, setExpandedSubmissionsExamId] = useState(null);
+  const [submissions, setSubmissions] = useState([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [submissionsError, setSubmissionsError] = useState(null);
   
   // Search and Filter states
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,6 +44,28 @@ function TeacherExamsPage({ user, onOpenCreate }) {
       setStudentError('Failed to load registered students.');
     } finally {
       setStudentLoading(false);
+    }
+  };
+
+  const handleToggleSubmissions = async (examId) => {
+    if (expandedSubmissionsExamId === examId) {
+      setExpandedSubmissionsExamId(null);
+      setSubmissionsError(null);
+      return;
+    }
+
+    setExpandedSubmissionsExamId(examId);
+    setSubmissionsLoading(true);
+    setSubmissionsError(null);
+    setSubmissions([]);
+
+    try {
+      const data = await ResultService.getResultsByExamId(examId);
+      setSubmissions(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setSubmissionsError('Failed to load submissions.');
+    } finally {
+      setSubmissionsLoading(false);
     }
   };
 
@@ -353,6 +382,9 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                       <button onClick={() => handleToggleRegisteredStudents(exam.id)} style={{ backgroundColor: '#0ea5e9', padding: '6px 12px' }}>
                         {expandedExamId === exam.id ? 'Hide Registered Students' : 'View Registered Students'}
                       </button>
+                      <button onClick={() => handleToggleSubmissions(exam.id)} style={{ backgroundColor: '#8b5cf6', padding: '6px 12px' }}>
+                        {expandedSubmissionsExamId === exam.id ? 'Hide Submissions' : 'View Submissions'}
+                      </button>
                     </div>
                   </div>
 
@@ -384,6 +416,64 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                               ))}
                             </tbody>
                           </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {expandedSubmissionsExamId === exam.id && (
+                    <div style={{ marginTop: '20px', padding: '20px', background: '#faf5ff', borderRadius: '14px', border: '1px solid #e9d5ff' }}>
+                      {submissionsLoading ? (
+                        <p>Loading submissions...</p>
+                      ) : submissionsError ? (
+                        <p style={{ color: '#dc2626' }}>{submissionsError}</p>
+                      ) : submissions.length === 0 ? (
+                        <p style={{ color: '#64748b' }}>No submissions yet.</p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {submissions.map((sub) => (
+                            <div key={sub.id} style={{ padding: '16px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                                <strong>{sub.studentName}</strong>
+                                <span>Score: <strong>{sub.score}/{sub.totalQuestions}</strong></span>
+                                <span style={{ color: '#64748b', fontSize: '0.85rem' }}>{sub.date ? new Date(sub.date).toLocaleString() : 'N/A'}</span>
+                              </div>
+                              {sub.feedback && (
+                                <p style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#4b5563' }}>Feedback: {sub.feedback}</p>
+                              )}
+                              {(exam.questions || []).map((q, qIdx) => {
+                                const selected = sub.answers ? sub.answers[q.id] : undefined;
+                                return (
+                                  <div key={q.id} style={{ marginBottom: '12px' }}>
+                                    <p style={{ margin: '0 0 6px 0', fontWeight: 600 }}>{qIdx + 1}. {q.text}</p>
+                                    <div style={{ display: 'grid', gap: '4px' }}>
+                                      {q.options.map((opt, optIdx) => {
+                                        const isCorrect = optIdx === q.correctAnswerIndex;
+                                        const isSelected = Number(selected) === optIdx;
+                                        return (
+                                          <div key={optIdx} style={{
+                                            padding: '6px 10px',
+                                            borderRadius: '8px',
+                                            fontSize: '0.9rem',
+                                            background: isCorrect ? '#dcfce7' : isSelected ? '#fee2e2' : '#f8fafc',
+                                            border: '1px solid ' + (isCorrect ? '#86efac' : isSelected ? '#fca5a5' : '#e2e8f0')
+                                          }}>
+                                            {opt}
+                                            {isCorrect && isSelected && <span style={{ color: '#15803d', fontWeight: 700 }}> ✓ correct (selected)</span>}
+                                            {isCorrect && !isSelected && <span style={{ color: '#15803d', fontWeight: 700 }}> ✓ correct</span>}
+                                            {isSelected && !isCorrect && <span style={{ color: '#991b1b', fontWeight: 700 }}> ✗ selected</span>}
+                                          </div>
+                                        );
+                                      })}
+                                      {selected === undefined && (
+                                        <span style={{ fontSize: '0.8rem', color: '#a16207' }}>No answer recorded for this question.</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>

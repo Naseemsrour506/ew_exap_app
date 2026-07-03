@@ -50,6 +50,27 @@ class ResultService {
       return [];
     }
   }
+
+  // Teacher-only: submissions (including answers) for a single exam.
+  // Route is protected, so the JWT must be sent via authHeaders().
+  static async getResultsByExamId(examId) {
+    try {
+      const response = await fetch(`${API_URL}/exam/${examId}`, {
+        headers: {
+          ...authHeaders(),
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching submissions for exam ${examId}:`, error);
+      throw error;
+    }
+  }
 }
 
 export default ResultService;

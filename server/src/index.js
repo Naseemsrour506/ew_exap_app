@@ -587,6 +587,63 @@ app.get("/api/results", async (req, res) => {
   }
 });
 
+app.get(
+  "/api/results/exam/:examId",
+  requireAuth,
+  requireRole("teacher"),
+  async (req, res) => {
+    const examId = Number(req.params.examId);
+
+    if (!examId) {
+      return res.status(400).json({ message: "Invalid examId" });
+    }
+
+    try {
+      // Ownership check: the exam must exist and belong to this teacher.
+      const examRes = await pool.query(
+        "SELECT teacher_id FROM exams WHERE id = $1",
+        [examId]
+      );
+
+      if (examRes.rows.length === 0) {
+        return res.status(404).json({ message: "Exam not found" });
+      }
+
+      if (examRes.rows[0].teacher_id !== req.user.id) {
+        return res.status(403).json({
+          message: "You can only review submissions for your own exams",
+        });
+      }
+
+      const result = await pool.query(
+        `
+        SELECT
+          r.*,
+          e.title AS exam_title,
+          s.name AS student_name
+        FROM results r
+        JOIN exams e ON e.id = r.exam_id
+        JOIN students s ON s.id = r.student_id
+        WHERE r.exam_id = $1
+        ORDER BY r.completed_at DESC
+        `,
+        [examId]
+      );
+
+      // This route (only) exposes answers, without changing the shared mapResult.
+      const submissions = result.rows.map((row) => ({
+        ...mapResult(row),
+        answers: row.answers || null,
+      }));
+
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error loading exam submissions:", error);
+      res.status(500).json({ message: "Failed to load submissions" });
+    }
+  }
+);
+
 app.post("/api/results", requireAuth, requireRole("student"), async (req, res) => {
   const studentId = normalizeStudentId(req.body.studentId);
   const examId = Number(req.body.examId);
