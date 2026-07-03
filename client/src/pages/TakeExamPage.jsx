@@ -154,8 +154,11 @@ function TakeExamPage({ exam, user, onFinish }) {
         {exam.questions.map((question, index) => (
           <div key={question.id} className="question-block" style={{ marginBottom: '30px', padding: '25px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
             <p style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '20px' }}>
-              <span style={{ color: '#4f46e5', marginRight: '10px' }}>{index + 1}.</span> 
+              <span style={{ color: '#4f46e5', marginRight: '10px' }}>{index + 1}.</span>
               {question.text}
+              <span style={{ marginLeft: '10px', fontSize: '0.7rem', fontWeight: 600, color: '#4338ca', background: '#eef2ff', padding: '2px 8px', borderRadius: '999px', verticalAlign: 'middle' }}>
+                {(question.type || 'multiple_choice') === 'true_false' ? 'True / False' : 'Multiple Choice'}
+              </span>
             </p>
             <div className="options" style={{ display: 'grid', gap: '12px' }}>
               {question.options.map((option, optIndex) => (

@@ -23,20 +23,40 @@ function CreateExamPage({ user, onCancel, onCreated }) {
   const [currentQuestion, setCurrentQuestion] = useState({
     text: '',
     options: ['', '', '', ''],
-    correctAnswerIndex: 0
+    correctAnswerIndex: 0,
+    type: 'multiple_choice'
   });
+
+  const handleQuestionTypeChange = (newType) => {
+    if (newType === 'true_false') {
+      setCurrentQuestion({
+        ...currentQuestion,
+        type: 'true_false',
+        options: ['True', 'False'],
+        correctAnswerIndex: 0
+      });
+    } else {
+      setCurrentQuestion({
+        ...currentQuestion,
+        type: 'multiple_choice',
+        options: ['', '', '', ''],
+        correctAnswerIndex: 0
+      });
+    }
+  };
 
   const handleAddQuestion = () => {
     if (!currentQuestion.text) {
       NotifyService.error("Question text is required");
       return;
     }
-    
+
     const newQuestion = new Question(
       Date.now(),
       currentQuestion.text,
       [...currentQuestion.options],
-      currentQuestion.correctAnswerIndex
+      currentQuestion.correctAnswerIndex,
+      currentQuestion.type
     );
 
     setExamData({
@@ -47,9 +67,10 @@ function CreateExamPage({ user, onCancel, onCreated }) {
     setCurrentQuestion({
       text: '',
       options: ['', '', '', ''],
-      correctAnswerIndex: 0
+      correctAnswerIndex: 0,
+      type: 'multiple_choice'
     });
-    
+
     NotifyService.info("Question added to exam");
   };
 
@@ -185,41 +206,70 @@ function CreateExamPage({ user, onCancel, onCreated }) {
           <h4 style={{ margin: '0 0 15px 0' }}>Add Questions ({examData.questions.length} added)</h4>
           
           <div className="form-group">
+            <label>Question Type</label>
+            <select
+              value={currentQuestion.type}
+              onChange={(e) => handleQuestionTypeChange(e.target.value)}
+            >
+              <option value="multiple_choice">Multiple Choice</option>
+              <option value="true_false">True / False</option>
+            </select>
+          </div>
+
+          <div className="form-group">
             <label>Question Text</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Enter your question here..."
-              value={currentQuestion.text} 
+              value={currentQuestion.text}
               onChange={(e) => setCurrentQuestion({...currentQuestion, text: e.target.value})}
             />
           </div>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-            {currentQuestion.options.map((opt, idx) => (
-              <div key={idx} className="form-group" style={{ marginBottom: '10px' }}>
-                <label style={{ fontSize: '0.8rem' }}>Option {idx + 1}</label>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  <input 
-                    type="text" 
-                    placeholder={`Option ${idx + 1}`}
-                    value={opt} 
-                    onChange={(e) => {
-                      const newOpts = [...currentQuestion.options];
-                      newOpts[idx] = e.target.value;
-                      setCurrentQuestion({...currentQuestion, options: newOpts});
-                    }}
-                  />
-                  <input 
-                    type="radio" 
-                    name="correct-q-new" 
+
+          {currentQuestion.type === 'true_false' ? (
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <label style={{ fontSize: '0.8rem' }}>Correct answer</label>
+              {currentQuestion.options.map((opt, idx) => (
+                <label key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
+                  <input
+                    type="radio"
+                    name="correct-q-new"
                     checked={currentQuestion.correctAnswerIndex === idx}
                     onChange={() => setCurrentQuestion({...currentQuestion, correctAnswerIndex: idx})}
                     style={{ width: 'auto' }}
                   />
+                  {opt}
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              {currentQuestion.options.map((opt, idx) => (
+                <div key={idx} className="form-group" style={{ marginBottom: '10px' }}>
+                  <label style={{ fontSize: '0.8rem' }}>Option {idx + 1}</label>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      placeholder={`Option ${idx + 1}`}
+                      value={opt}
+                      onChange={(e) => {
+                        const newOpts = [...currentQuestion.options];
+                        newOpts[idx] = e.target.value;
+                        setCurrentQuestion({...currentQuestion, options: newOpts});
+                      }}
+                    />
+                    <input
+                      type="radio"
+                      name="correct-q-new"
+                      checked={currentQuestion.correctAnswerIndex === idx}
+                      onChange={() => setCurrentQuestion({...currentQuestion, correctAnswerIndex: idx})}
+                      style={{ width: 'auto' }}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
           
           <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#6366f1', marginTop: '10px', width: '100%' }}>
             + Add Question to Exam

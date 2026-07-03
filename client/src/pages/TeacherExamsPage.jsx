@@ -169,6 +169,26 @@ function TeacherExamsPage({ user, onOpenCreate }) {
     setEditingExam({ ...editingExam, questions: newQuestions });
   };
 
+  const updateQuestionType = (qIdx, newType) => {
+    const newQuestions = [...editingExam.questions];
+    if (newType === 'true_false') {
+      newQuestions[qIdx] = {
+        ...newQuestions[qIdx],
+        type: 'true_false',
+        options: ['True', 'False'],
+        correctAnswerIndex: 0
+      };
+    } else {
+      newQuestions[qIdx] = {
+        ...newQuestions[qIdx],
+        type: 'multiple_choice',
+        options: ['', '', '', ''],
+        correctAnswerIndex: 0
+      };
+    }
+    setEditingExam({ ...editingExam, questions: newQuestions });
+  };
+
   const getCourseName = (courseId) => {
     try {
       const course = MockApiService.getCourses().find(c => String(c.id) === String(courseId));
@@ -285,26 +305,55 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                     />
                     <button type="button" onClick={() => handleRemoveQuestion(qIdx)} className="danger" style={{ padding: '6px 12px' }}>Remove</button>
                   </div>
-                  
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                    {q.options.map((opt, oIdx) => (
-                      <div key={oIdx} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        <input 
-                          type="text" 
-                          placeholder={`Option ${oIdx + 1}`}
-                          value={opt}
-                          onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
-                        />
-                        <input 
-                          type="radio" 
-                          name={`correct-${qIdx}`}
-                          checked={q.correctAnswerIndex === oIdx}
-                          onChange={() => updateQuestion(qIdx, 'correctAnswerIndex', oIdx)}
-                          style={{ width: 'auto' }}
-                        />
-                      </div>
-                    ))}
+
+                  <div className="form-group" style={{ marginBottom: '10px' }}>
+                    <label style={{ fontSize: '0.8rem' }}>Question Type</label>
+                    <select
+                      value={q.type || 'multiple_choice'}
+                      onChange={(e) => updateQuestionType(qIdx, e.target.value)}
+                    >
+                      <option value="multiple_choice">Multiple Choice</option>
+                      <option value="true_false">True / False</option>
+                    </select>
                   </div>
+
+                  {(q.type || 'multiple_choice') === 'true_false' ? (
+                    <div style={{ display: 'grid', gap: '8px' }}>
+                      <label style={{ fontSize: '0.8rem' }}>Correct answer</label>
+                      {q.options.map((opt, oIdx) => (
+                        <label key={oIdx} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                          <input
+                            type="radio"
+                            name={`correct-${qIdx}`}
+                            checked={q.correctAnswerIndex === oIdx}
+                            onChange={() => updateQuestion(qIdx, 'correctAnswerIndex', oIdx)}
+                            style={{ width: 'auto' }}
+                          />
+                          {opt}
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      {q.options.map((opt, oIdx) => (
+                        <div key={oIdx} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <input
+                            type="text"
+                            placeholder={`Option ${oIdx + 1}`}
+                            value={opt}
+                            onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
+                          />
+                          <input
+                            type="radio"
+                            name={`correct-${qIdx}`}
+                            checked={q.correctAnswerIndex === oIdx}
+                            onChange={() => updateQuestion(qIdx, 'correctAnswerIndex', oIdx)}
+                            style={{ width: 'auto' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -445,7 +494,12 @@ function TeacherExamsPage({ user, onOpenCreate }) {
                                 const selected = sub.answers ? sub.answers[q.id] : undefined;
                                 return (
                                   <div key={q.id} style={{ marginBottom: '12px' }}>
-                                    <p style={{ margin: '0 0 6px 0', fontWeight: 600 }}>{qIdx + 1}. {q.text}</p>
+                                    <p style={{ margin: '0 0 6px 0', fontWeight: 600 }}>
+                                      {qIdx + 1}. {q.text}
+                                      <span style={{ marginLeft: '8px', fontSize: '0.7rem', fontWeight: 600, color: '#6b21a8', background: '#f3e8ff', padding: '2px 8px', borderRadius: '999px' }}>
+                                        {(q.type || 'multiple_choice') === 'true_false' ? 'True / False' : 'Multiple Choice'}
+                                      </span>
+                                    </p>
                                     <div style={{ display: 'grid', gap: '4px' }}>
                                       {q.options.map((opt, optIdx) => {
                                         const isCorrect = optIdx === q.correctAnswerIndex;
