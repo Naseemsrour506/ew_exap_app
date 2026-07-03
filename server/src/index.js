@@ -677,6 +677,31 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
   }
 
   try {
+    // Load the authoritative questions from the DB and grade on the server.
+    // req.body.score / totalQuestions / feedback are ignored (untrusted).
+    const examRes = await pool.query(
+      "SELECT questions FROM exams WHERE id = $1",
+      [examId]
+    );
+
+    if (examRes.rows.length === 0) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
+
+    const questions = examRes.rows[0].questions || [];
+    const answers = req.body.answers || {};
+
+    const totalQuestions = questions.length;
+    let score = 0;
+    for (const q of questions) {
+      if (Number(answers[q.id]) === q.correctAnswerIndex) {
+        score++;
+      }
+    }
+
+    const ratio = totalQuestions > 0 ? score / totalQuestions : 0;
+    const feedback = ratio >= 0.6 ? "Great job!" : "Keep practicing!";
+
     const result = await pool.query(
       `
       INSERT INTO results
@@ -687,9 +712,9 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
       [
         studentId,
         examId,
-        req.body.score,
-        req.body.totalQuestions,
-        req.body.feedback || null,
+        score,
+        totalQuestions,
+        feedback,
         req.body.answers ? JSON.stringify(req.body.answers) : null,
       ]
     );
