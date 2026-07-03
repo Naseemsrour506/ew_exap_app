@@ -117,6 +117,7 @@ function mapResult(row) {
     totalQuestions: row.total_questions,
     date: row.completed_at,
     feedback: row.feedback,
+    published: row.published,
   };
 }
 
@@ -549,6 +550,8 @@ app.get("/api/results", async (req, res) => {
 
       values.push(studentId);
       conditions.push(`r.student_id = $${values.length}`);
+      // Students only ever see results a teacher has published.
+      conditions.push("r.published = true");
     }
 
     if (req.query.teacherId) {
@@ -690,6 +693,74 @@ app.post("/api/results", requireAuth, requireRole("student"), async (req, res) =
     res.status(500).json({ message: "Failed to save result" });
   }
 });
+
+app.patch(
+  "/api/results/:id",
+  requireAuth,
+  requireRole("teacher"),
+  async (req, res) => {
+    const resultId = Number(req.params.id);
+
+    if (!resultId) {
+      return res.status(400).json({ message: "Invalid result id" });
+    }
+
+    const { published } = req.body;
+
+    if (typeof published !== "boolean") {
+      return res
+        .status(400)
+        .json({ message: "published (boolean) is required" });
+    }
+
+    try {
+      // Ownership: the result's exam must belong to this teacher.
+      const ownerRes = await pool.query(
+        `
+        SELECT e.teacher_id
+        FROM results r
+        JOIN exams e ON e.id = r.exam_id
+        WHERE r.id = $1
+        `,
+        [resultId]
+      );
+
+      if (ownerRes.rows.length === 0) {
+        return res.status(404).json({ message: "Result not found" });
+      }
+
+      if (ownerRes.rows[0].teacher_id !== req.user.id) {
+        return res.status(403).json({
+          message: "You can only publish results for your own exams",
+        });
+      }
+
+      await pool.query("UPDATE results SET published = $1 WHERE id = $2", [
+        published,
+        resultId,
+      ]);
+
+      const saved = await pool.query(
+        `
+        SELECT
+          r.*,
+          e.title AS exam_title,
+          s.name AS student_name
+        FROM results r
+        JOIN exams e ON e.id = r.exam_id
+        JOIN students s ON s.id = r.student_id
+        WHERE r.id = $1
+        `,
+        [resultId]
+      );
+
+      res.json(mapResult(saved.rows[0]));
+    } catch (error) {
+      console.error("Error updating result publish state:", error);
+      res.status(500).json({ message: "Failed to update result" });
+    }
+  }
+);
 
 /* =========================
    404

@@ -78,5 +78,6 @@ CREATE TABLE results (
     total_questions INTEGER,
     feedback TEXT,
     answers JSONB,
+    published BOOLEAN NOT NULL DEFAULT false,
     completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

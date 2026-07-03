@@ -1,10 +1,23 @@
 import { useState, useEffect } from 'react';
 import ResultService from '../services/ResultService';
+import NotifyService from '../services/NotifyService';
 
 function TeacherGradesPage({ user }) {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const handleTogglePublish = async (result) => {
+    try {
+      const updated = await ResultService.publishResult(result.id, !result.published);
+      setResults((prev) =>
+        prev.map((r) => (r.id === result.id ? { ...r, published: updated.published } : r))
+      );
+      NotifyService.success(updated.published ? 'Result published' : 'Result unpublished');
+    } catch (err) {
+      NotifyService.error('Failed to update publish status');
+    }
+  };
 
   useEffect(() => {
     async function loadResults() {
@@ -60,6 +73,8 @@ function TeacherGradesPage({ user }) {
                 <th>Grade</th>
                 <th>Date</th>
                 <th>Feedback</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -83,6 +98,22 @@ function TeacherGradesPage({ user }) {
                     <td style={{ fontSize: '0.85rem' }}>{new Date(result.date).toLocaleDateString()}</td>
                     <td style={{ fontSize: '0.85rem', color: '#64748b', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {result.feedback}
+                    </td>
+                    <td>
+                      <span className="status-badge" style={{
+                        background: result.published ? '#dcfce7' : '#fef9c3',
+                        color: result.published ? '#15803d' : '#854d0e'
+                      }}>
+                        {result.published ? 'Published' : 'Unpublished'}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        onClick={() => handleTogglePublish(result)}
+                        style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: result.published ? '#64748b' : '#10b981' }}
+                      >
+                        {result.published ? 'Unpublish' : 'Publish'}
+                      </button>
                     </td>
                   </tr>
                 );

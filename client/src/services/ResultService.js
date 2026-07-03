@@ -51,6 +51,25 @@ class ResultService {
     }
   }
 
+  // Teacher-only: publish or unpublish a single result.
+  // Route is protected, so the JWT must be sent via authHeaders().
+  static async publishResult(resultId, published) {
+    const response = await fetch(`${API_URL}/${resultId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: JSON.stringify({ published }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server returned ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
   // Teacher-only: submissions (including answers) for a single exam.
   // Route is protected, so the JWT must be sent via authHeaders().
   static async getResultsByExamId(examId) {
