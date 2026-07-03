@@ -21,7 +21,11 @@ class ExamService {
 
   static async getAllExams() {
     try {
-      const response = await fetch(API_URL);
+      const response = await fetch(API_URL, {
+        headers: {
+          ...authHeaders(),
+        },
+      });
       const data = await response.json();
       return data.map(e => this.mapToExam(e));
     } catch (error) {
@@ -51,7 +55,11 @@ class ExamService {
 
   static async getExamById(examId) {
     try {
-      const response = await fetch(`${API_URL}/${examId}`);
+      const response = await fetch(`${API_URL}/${examId}`, {
+        headers: {
+          ...authHeaders(),
+        },
+      });
       if (!response.ok) {
         return null;
       }

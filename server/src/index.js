@@ -106,6 +106,19 @@ function mapExam(row) {
   };
 }
 
+// Returns a copy of the exam with correctAnswerIndex removed from each question.
+// Used to hide answers from students while leaving teacher responses intact.
+function stripCorrectAnswers(exam) {
+  if (!exam) return exam;
+  return {
+    ...exam,
+    questions: (exam.questions || []).map((q) => {
+      const { correctAnswerIndex, ...rest } = q;
+      return rest;
+    }),
+  };
+}
+
 function mapResult(row) {
   return {
     id: row.id,
@@ -236,7 +249,8 @@ app.post("/api/registrations", requireAuth, requireRole("student"), async (req, 
         examId: String(inserted.rows[0].exam_id),
         registeredAt: inserted.rows[0].registered_at,
       },
-      exam: updatedExam,
+      // Student-only route: strip correctAnswerIndex from the returned exam.
+      exam: stripCorrectAnswers(updatedExam),
     });
   } catch (error) {
     if (error.code === "23505") {
@@ -255,7 +269,7 @@ app.post("/api/registrations", requireAuth, requireRole("student"), async (req, 
    EXAMS ROUTES
 ========================= */
 
-app.get("/api/exams", async (req, res) => {
+app.get("/api/exams", requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `
@@ -272,7 +286,12 @@ app.get("/api/exams", async (req, res) => {
       `
     );
 
-    res.json(result.rows.map(mapExam));
+    const exams = result.rows.map(mapExam);
+    // Students must never receive correctAnswerIndex; teachers get full questions.
+    const payload =
+      req.user.role === "student" ? exams.map(stripCorrectAnswers) : exams;
+
+    res.json(payload);
   } catch (error) {
     console.error("Error loading exams:", error);
     res.status(500).json({ message: "Failed to load exams" });
@@ -317,7 +336,7 @@ app.get("/api/exams/:examId/registered-students", async (req, res) => {
   }
 });
 
-app.get("/api/exams/:id", async (req, res) => {
+app.get("/api/exams/:id", requireAuth, async (req, res) => {
   const examId = Number(req.params.id);
 
   if (!examId) {
@@ -331,7 +350,8 @@ app.get("/api/exams/:id", async (req, res) => {
       return res.status(404).json({ message: "Exam not found" });
     }
 
-    res.json(exam);
+    // Students must never receive correctAnswerIndex; teachers get full questions.
+    res.json(req.user.role === "student" ? stripCorrectAnswers(exam) : exam);
   } catch (error) {
     console.error("Error loading exam:", error);
     res.status(500).json({ message: "Failed to load exam" });
