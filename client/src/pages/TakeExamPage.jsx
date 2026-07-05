@@ -177,26 +177,6 @@ function TakeExamPage({ exam, user, onFinish }) {
           <span>Student ID: <strong>{user.id}</strong></span>
           <span>Time Remaining: <strong>{formatTime(remainingSeconds)}</strong></span>
         </div>
-
-        <div style={{ marginTop: '18px', textAlign: 'left', maxWidth: '700px', marginLeft: 'auto', marginRight: 'auto' }}>
-          <h4 style={{ margin: '6px 0' }}>Your Exams</h4>
-          {regsLoading ? (
-            <p style={{ color: '#64748b' }}>Loading your exams...</p>
-          ) : regsError ? (
-            <p style={{ color: '#dc2626' }}>{regsError}</p>
-          ) : registeredExams.length === 0 ? (
-            <p style={{ color: '#64748b' }}>You have no registered exams.</p>
-          ) : (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {registeredExams.map((re) => (
-                <div key={re.exam.id} style={{ padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '12px', background: re.exam.id === exam.id ? '#eef2ff' : 'white' }}>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 700 }}>{re.exam.title}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>ID: {re.exam.id} {re.exam.id === exam.id && <span style={{ fontWeight: 800, color: '#0ea5e9' }}>(Current)</span>}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
 
       <form onSubmit={handleSubmit}>

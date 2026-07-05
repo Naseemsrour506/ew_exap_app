@@ -63,6 +63,18 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
   const safeResults = Array.isArray(results) ? results : [];
   const publishedResults = safeResults.filter(r => r.published === true);
 
+  // A student can have more than one result row for the same exam (e.g. a
+  // duplicate submission), so "submitted exams" is the count of DISTINCT exams
+  // that have a result, not the raw number of result rows.
+  const submittedExamIds = [...new Set(safeResults.map(r => String(r.examId)))];
+
+  // "Available" means exams the student can still take: available exams that
+  // have not been submitted yet.
+  const safeAvailableExams = Array.isArray(availableExams) ? availableExams : [];
+  const availableToTake = safeAvailableExams.filter(
+    e => !submittedExamIds.includes(String(e.id))
+  );
+
   // Average grade is based on published results only. N/A when there are none.
   let averageGrade = 'N/A';
   if (publishedResults.length > 0) {
@@ -77,9 +89,9 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
 
   const stats = {
     enrolledCourses: courses.length,
-    availableExams: availableExams.length,
+    availableExams: availableToTake.length,
     registeredExams: registrations.length,
-    submittedExams: safeResults.length,
+    submittedExams: submittedExamIds.length,
     publishedGrades: publishedResults.length,
   };
 
