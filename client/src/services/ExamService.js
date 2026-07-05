@@ -6,17 +6,23 @@ const API_URL = `${API_ROOT}/exams`;
 class ExamService {
   static mapToExam(e) {
     if (!e) return null;
-    return new Exam(
-      String(e.id), 
-      e.title, 
-      e.description, 
-      e.courseId ? String(e.courseId) : null, 
-      e.teacherId ? String(e.teacherId) : null, 
-      e.status, 
-      e.questions || [], 
-      e.maxStudents || 0, 
+    const exam = new Exam(
+      String(e.id),
+      e.title,
+      e.description,
+      e.courseId ? String(e.courseId) : null,
+      e.teacherId ? String(e.teacherId) : null,
+      e.status,
+      e.questions || [],
+      e.maxStudents || 0,
       e.registeredCount || 0
     );
+    // The Exam constructor doesn't cover scheduling fields, so attach them here.
+    // Without this, exam.duration is undefined and the exam timer starts at 00:00.
+    exam.duration = e.duration || 0;
+    exam.date = e.date || null;
+    exam.location = e.location || null;
+    return exam;
   }
 
   static async getAllExams() {

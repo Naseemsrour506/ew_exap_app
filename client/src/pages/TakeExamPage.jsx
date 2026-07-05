@@ -14,6 +14,12 @@ function TakeExamPage({ exam, user, onFinish }) {
   const [remainingSeconds, setRemainingSeconds] = useState(() => (exam.duration || 0) * 60);
   const timerRef = useRef(null);
 
+  // Guards against duplicate submissions (manual submit + automatic time-up submit).
+  // submittedRef is synchronous so a second call is blocked immediately;
+  // isSubmitting is state used to disable the button in the UI.
+  const submittedRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const handleOptionChange = (questionId, optionIndex) => {
     setAnswers({
       ...answers,
@@ -21,13 +27,20 @@ function TakeExamPage({ exam, user, onFinish }) {
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    // Calculate score
+  // Core submit used by BOTH the manual submit and the automatic time-up submit.
+  // Answers are passed in explicitly so the auto path always grades the latest
+  // answers (no stale closure) and never depends on an event object.
+  const submitExam = async (currentAnswers) => {
+    // Prevent duplicate submissions from the frontend.
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    setIsSubmitting(true);
+
+    // Calculate score. Unanswered questions simply don't match the correct
+    // answer, so they are counted as incorrect.
     let score = 0;
     exam.questions.forEach(q => {
-      if (answers[q.id] === q.correctAnswerIndex) {
+      if (currentAnswers[q.id] === q.correctAnswerIndex) {
         score++;
       }
     });
@@ -38,10 +51,15 @@ function TakeExamPage({ exam, user, onFinish }) {
         exam.id,
         score,
         exam.questions.length,
-        answers,
+        currentAnswers,
         user.fullName,
         exam.title
       );
+      // Clear the timer after a successful submit.
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       onFinish();
     } catch (err) {
       // The server rejects a second submission for the same exam with 409,
@@ -51,8 +69,18 @@ function TakeExamPage({ exam, user, onFinish }) {
         onFinish();
         return;
       }
+      // Real failure (e.g. network): release the guard so the student can
+      // submit again. The timer keeps running.
+      submittedRef.current = false;
+      setIsSubmitting(false);
       alert("Failed to save exam results. Please check your connection.");
     }
+  };
+
+  // Manual submit keeps using the form submit event.
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submitExam(answers);
   };
 
   useEffect(() => {
@@ -95,6 +123,8 @@ function TakeExamPage({ exam, user, onFinish }) {
   useEffect(() => {
     // initialize remaining seconds from exam.duration when exam changes
     setRemainingSeconds((exam.duration || 0) * 60);
+    submittedRef.current = false;
+    setIsSubmitting(false);
 
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -116,6 +146,18 @@ function TakeExamPage({ exam, user, onFinish }) {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [exam.id, exam.duration]);
+
+  // Automatically submit when the countdown reaches 0. This effect re-runs
+  // whenever remainingSeconds changes, so when it hits 0 it reads the latest
+  // answers from the current render (no stale closure). The submittedRef guard
+  // keeps it from firing more than once, and the duration check avoids an
+  // instant submit for exams that have no real duration.
+  useEffect(() => {
+    if ((exam.duration || 0) > 0 && remainingSeconds === 0 && !submittedRef.current) {
+      alert("Time is up. Your exam will be submitted automatically.");
+      submitExam(answers);
+    }
+  }, [remainingSeconds]);
 
   const formatTime = (secs) => {
     const m = Math.floor(secs / 60).toString().padStart(2, '0');
@@ -198,8 +240,8 @@ function TakeExamPage({ exam, user, onFinish }) {
         ))}
 
         <div style={{ marginTop: '40px', textAlign: 'center' }}>
-          <button type="submit" style={{ width: '100%', maxWidth: '300px', padding: '15px', fontSize: '1.1rem' }}>
-            Submit My Answers
+          <button type="submit" disabled={isSubmitting} style={{ width: '100%', maxWidth: '300px', padding: '15px', fontSize: '1.1rem', opacity: isSubmitting ? 0.6 : 1 }}>
+            {isSubmitting ? 'Submitting...' : 'Submit My Answers'}
           </button>
           <p style={{ marginTop: '15px', color: '#64748b', fontSize: '0.9rem' }}>
             Make sure you have answered all questions before submitting.
