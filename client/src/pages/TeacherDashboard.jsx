@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 import NotifyService from '../services/NotifyService';
+import ResultService from '../services/ResultService';
 
 function TeacherDashboard({ user }) {
   const [exams, setExams] = useState([]);
+  const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
@@ -24,8 +26,13 @@ function TeacherDashboard({ user }) {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await ExamService.getExamsByTeacherId(user.id);
-      setExams(Array.isArray(data) ? data : []);
+      // Load exams and results together so the stats stay in sync.
+      const [examsData, resultsData] = await Promise.all([
+        ExamService.getExamsByTeacherId(user.id),
+        ResultService.getResultsByTeacherId(user.id),
+      ]);
+      setExams(Array.isArray(examsData) ? examsData : []);
+      setResults(Array.isArray(resultsData) ? resultsData : []);
     } catch (err) {
       setError("Failed to load exams. Please make sure the backend server is running on port 3001.");
       console.error("TeacherDashboard loadExams error:", err);
@@ -118,6 +125,30 @@ function TeacherDashboard({ user }) {
     completed: exams.filter(e => e.status === 'completed').length,
   };
 
+  // Result-based statistics. Safe array so unexpected API data won't crash.
+  const safeResults = Array.isArray(results) ? results : [];
+  const publishedResults = safeResults.filter(r => r.published === true);
+  const unpublishedResults = safeResults.filter(r => r.published !== true);
+
+  // Average score as a percentage of score / totalQuestions. N/A when empty.
+  let averageScore = 'N/A';
+  if (safeResults.length > 0) {
+    const totalPercent = safeResults.reduce((sum, r) => {
+      const total = Number(r.totalQuestions);
+      const score = Number(r.score);
+      const percent = total > 0 ? (score / total) * 100 : 0;
+      return sum + percent;
+    }, 0);
+    averageScore = Math.round(totalPercent / safeResults.length) + '%';
+  }
+
+  const resultStats = {
+    totalSubmissions: safeResults.length,
+    published: publishedResults.length,
+    unpublished: unpublishedResults.length,
+    averageScore,
+  };
+
   const courses = MockApiService.getCoursesByTeacherId(user.id) || [];
 
   return (
@@ -151,6 +182,22 @@ function TeacherDashboard({ user }) {
         <div className="stat-card" style={{ borderLeft: '4px solid #64748b' }}>
           <h3>{stats.completed}</h3>
           <p>Completed</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #0ea5e9' }}>
+          <h3>{resultStats.totalSubmissions}</h3>
+          <p>Total Submissions</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
+          <h3>{resultStats.published}</h3>
+          <p>Published Results</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
+          <h3>{resultStats.unpublished}</h3>
+          <p>Unpublished Results</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #4f46e5' }}>
+          <h3>{resultStats.averageScore}</h3>
+          <p>Average Score</p>
         </div>
       </div>
 
@@ -250,7 +297,7 @@ function TeacherDashboard({ user }) {
           <div className="page-card" style={{ width: '90%', maxWidth: '500px', margin: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3>Students in {selectedCourse.title}</h3>
-              <button onClick={() => setSelectedCourse(null)} className="secondary" style={{ padding: '4px 8px' }}>✕</button>
+              <button onClick={() => setSelectedCourse(null)} className="secondary" style={{ padding: '4px 8px' }}>X</button>
             </div>
             <ul style={{ listStyle: 'none', padding: 0 }}>
               {getStudentNames(selectedCourse.studentIds).map((name, i) => (

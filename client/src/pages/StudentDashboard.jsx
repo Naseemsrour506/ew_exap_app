@@ -2,30 +2,46 @@ import { useState, useEffect } from 'react';
 import MockApiService from '../services/MockApiService';
 import ExamService from '../services/ExamService';
 import CourseService from '../services/CourseService';
+import RegistrationService from '../services/RegistrationService';
+import ResultService from '../services/ResultService';
 
 function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
   const [courses, setCourses] = useState([]);
   const [coursesWithExams, setCoursesWithExams] = useState([]);
+  const [availableExams, setAvailableExams] = useState([]);
+  const [registrations, setRegistrations] = useState([]);
+  const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   useEffect(() => {
     async function loadData() {
       try {
         setIsLoading(true);
-        
+
         // Fetch actual enrolled courses from server
         const enrolledCourses = await CourseService.getEnrolledCourses(user.id);
-        setCourses(enrolledCourses);
+        const safeCourses = Array.isArray(enrolledCourses) ? enrolledCourses : [];
+        setCourses(safeCourses);
 
-        const courseIds = enrolledCourses.map(c => c.id);
-        if (courseIds.length === 0) {
-          setCoursesWithExams([]);
-          return;
-        }
-        const availableExams = await ExamService.getAvailableExamsForStudent(courseIds);
-        
+        const courseIds = safeCourses.map(c => c.id);
+
+        // Load exams, registrations and results together.
+        // Available exams need enrolled courses; if there are none we skip that call.
+        const [availableExamsData, registrationsData, resultsData] = await Promise.all([
+          courseIds.length > 0
+            ? ExamService.getAvailableExamsForStudent(courseIds)
+            : Promise.resolve([]),
+          RegistrationService.getRegistrationsByStudentId(user.id),
+          ResultService.getResultsByStudentId(user.id),
+        ]);
+
+        const safeAvailableExams = Array.isArray(availableExamsData) ? availableExamsData : [];
+        setAvailableExams(safeAvailableExams);
+        setRegistrations(Array.isArray(registrationsData) ? registrationsData : []);
+        setResults(Array.isArray(resultsData) ? resultsData : []);
+
         // Find which courses have at least one available exam
-        const openCourseIds = availableExams.map(exam => exam.courseId);
+        const openCourseIds = safeAvailableExams.map(exam => exam.courseId);
         setCoursesWithExams([...new Set(openCourseIds)]);
       } catch (err) {
         console.error("Error loading dashboard data:", err);
@@ -33,7 +49,7 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
         setIsLoading(false);
       }
     }
-    
+
     loadData();
   }, [user.id]);
 
@@ -43,6 +59,30 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
 
   if (isLoading) return <div className="page-card"><p>Loading dashboard...</p></div>;
 
+  // Safe arrays so the stats never crash on unexpected (non-array) API data.
+  const safeResults = Array.isArray(results) ? results : [];
+  const publishedResults = safeResults.filter(r => r.published === true);
+
+  // Average grade is based on published results only. N/A when there are none.
+  let averageGrade = 'N/A';
+  if (publishedResults.length > 0) {
+    const totalPercent = publishedResults.reduce((sum, r) => {
+      const total = Number(r.totalQuestions);
+      const score = Number(r.score);
+      const percent = total > 0 ? (score / total) * 100 : 0;
+      return sum + percent;
+    }, 0);
+    averageGrade = Math.round(totalPercent / publishedResults.length) + '%';
+  }
+
+  const stats = {
+    enrolledCourses: courses.length,
+    availableExams: availableExams.length,
+    registeredExams: registrations.length,
+    submittedExams: safeResults.length,
+    publishedGrades: publishedResults.length,
+  };
+
   return (
     <div className="page-card">
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
@@ -50,7 +90,35 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
         <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong>! Here's an overview of your courses.</p>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      {/* Statistics summary */}
+      <div className="summary-grid">
+        <div className="stat-card">
+          <h3>{stats.enrolledCourses}</h3>
+          <p>Enrolled Courses</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #6366f1' }}>
+          <h3>{stats.availableExams}</h3>
+          <p>Available Exams</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
+          <h3>{stats.registeredExams}</h3>
+          <p>Registered Exams</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
+          <h3>{stats.submittedExams}</h3>
+          <p>Submitted Exams</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #64748b' }}>
+          <h3>{stats.publishedGrades}</h3>
+          <p>Published Grades</p>
+        </div>
+        <div className="stat-card" style={{ borderLeft: '4px solid #4f46e5' }}>
+          <h3>{averageGrade}</h3>
+          <p>Average Grade</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '40px' }}>
         <h3>Your Enrolled Courses</h3>
         <button onClick={onBrowseCourses} className="secondary" style={{ fontSize: '0.85rem' }}>+ Browse Courses</button>
       </div>
@@ -71,7 +139,7 @@ function StudentDashboard({ user, onViewExams, onBrowseCourses }) {
               
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '15px', marginTop: 'auto' }}>
                 <span style={{ fontSize: '0.8rem', color: '#4f46e5', fontWeight: '700' }}>
-                  {hasOpenExam(course.id) ? '● Exams Available' : 'No Open Exams'}
+                  {hasOpenExam(course.id) ? 'Exams Available' : 'No Open Exams'}
                 </span>
                 {hasOpenExam(course.id) && (
                   <button 
