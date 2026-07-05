@@ -2,10 +2,17 @@ import { useState, useEffect } from 'react';
 import ResultService from '../services/ResultService';
 import NotifyService from '../services/NotifyService';
 
-function TeacherGradesPage({ user }) {
+function TeacherGradesPage({ user, initialPublishedFilter }) {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  // Publish-status filter. Can be pre-set from the Teacher Dashboard stat cards
+  // ('all' | 'published' | 'unpublished').
+  const [publishedFilter, setPublishedFilter] = useState(initialPublishedFilter || 'all');
+
+  useEffect(() => {
+    setPublishedFilter(initialPublishedFilter || 'all');
+  }, [initialPublishedFilter]);
 
   const handleTogglePublish = async (result) => {
     try {
@@ -34,10 +41,17 @@ function TeacherGradesPage({ user }) {
     loadResults();
   }, [user.id]);
 
-  const filteredResults = results.filter(r => 
-    r.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.examTitle?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const safeResults = Array.isArray(results) ? results : [];
+  const filteredResults = safeResults.filter(r => {
+    const matchesSearch =
+      r.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.examTitle?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesPublished =
+      publishedFilter === 'all' ||
+      (publishedFilter === 'published' && r.published === true) ||
+      (publishedFilter === 'unpublished' && r.published !== true);
+    return matchesSearch && matchesPublished;
+  });
 
   if (isLoading) return <div className="page-card"><p>Loading student results...</p></div>;
 
@@ -48,13 +62,22 @@ function TeacherGradesPage({ user }) {
           <h2>Student Results</h2>
           <p style={{ color: '#64748b' }}>Monitor performance and scores across all your exams.</p>
         </div>
-        <div style={{ width: '300px' }}>
-          <input 
-            type="text" 
-            placeholder="Search student or exam..." 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ width: '180px' }}>
+            <select value={publishedFilter} onChange={(e) => setPublishedFilter(e.target.value)}>
+              <option value="all">All Results</option>
+              <option value="published">Published</option>
+              <option value="unpublished">Unpublished</option>
+            </select>
+          </div>
+          <div style={{ width: '300px' }}>
+            <input
+              type="text"
+              placeholder="Search student or exam..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 

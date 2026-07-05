@@ -3,15 +3,69 @@ import ExamService from '../services/ExamService';
 import MockApiService from '../services/MockApiService';
 import NotifyService from '../services/NotifyService';
 import ResultService from '../services/ResultService';
+import CourseService from '../services/CourseService';
 
-function TeacherDashboard({ user }) {
+// Average score (as a percentage of score / totalQuestions) for a list of
+// results. Returns 'N/A' when there are none and avoids division by zero.
+function calcAveragePercent(resultsArr) {
+  const safe = Array.isArray(resultsArr) ? resultsArr : [];
+  if (safe.length === 0) return 'N/A';
+  const totalPercent = safe.reduce((sum, r) => {
+    const total = Number(r.totalQuestions);
+    const score = Number(r.score);
+    const percent = total > 0 ? (score / total) * 100 : 0;
+    return sum + percent;
+  }, 0);
+  return Math.round(totalPercent / safe.length) + '%';
+}
+
+// Build per-course statistics from the teacher's own exams and results.
+// Exams are grouped by courseId; the (real) course title is looked up from
+// the fetched courses, falling back to "Course {id}" when unavailable.
+function buildCourseStats(examsArr, resultsArr, coursesArr) {
+  const safeExams = Array.isArray(examsArr) ? examsArr : [];
+  const safeResults = Array.isArray(resultsArr) ? resultsArr : [];
+  const safeCourses = Array.isArray(coursesArr) ? coursesArr : [];
+
+  const titleById = {};
+  safeCourses.forEach(c => { titleById[String(c.id)] = c.title; });
+
+  const groups = {};
+  safeExams.forEach(e => {
+    const cid = String(e.courseId);
+    if (!groups[cid]) groups[cid] = [];
+    groups[cid].push(e);
+  });
+
+  return Object.keys(groups).map(cid => {
+    const courseExams = groups[cid];
+    const examIds = new Set(courseExams.map(e => String(e.id)));
+    const courseResults = safeResults.filter(r => examIds.has(String(r.examId)));
+    return {
+      courseId: cid,
+      title: titleById[cid] || `Course ${cid}`,
+      examCount: courseExams.length,
+      openCount: courseExams.filter(e => e.status === 'registration_open').length,
+      completedCount: courseExams.filter(e => e.status === 'completed').length,
+      submissions: courseResults.length,
+      averageScore: calcAveragePercent(courseResults),
+    };
+  });
+}
+
+function TeacherDashboard({ user, onViewExams, onViewGrades }) {
   const [exams, setExams] = useState([]);
   const [results, setResults] = useState([]);
+  const [teacherCourses, setTeacherCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
 
   const [selectedCourse, setSelectedCourse] = useState(null);
+
+  // Small guards so clicking a card is a no-op if the nav callback is missing.
+  const goExams = (status) => { if (onViewExams) onViewExams(status); };
+  const goGrades = (published) => { if (onViewGrades) onViewGrades(published); };
 
   useEffect(() => {
     if (user && user.id) {
@@ -26,13 +80,16 @@ function TeacherDashboard({ user }) {
     try {
       setIsLoading(true);
       setError(null);
-      // Load exams and results together so the stats stay in sync.
-      const [examsData, resultsData] = await Promise.all([
+      // Load exams, results and courses together so the stats stay in sync.
+      // All three are scoped to the logged-in teacher.
+      const [examsData, resultsData, coursesData] = await Promise.all([
         ExamService.getExamsByTeacherId(user.id),
         ResultService.getResultsByTeacherId(user.id),
+        CourseService.getCoursesByTeacherId(user.id),
       ]);
       setExams(Array.isArray(examsData) ? examsData : []);
       setResults(Array.isArray(resultsData) ? resultsData : []);
+      setTeacherCourses(Array.isArray(coursesData) ? coursesData : []);
     } catch (err) {
       setError("Failed to load exams. Please make sure the backend server is running on port 3001.");
       console.error("TeacherDashboard loadExams error:", err);
@@ -117,37 +174,32 @@ function TeacherDashboard({ user }) {
     </div>
   );
 
+  // Safe arrays so the stats never crash on unexpected (non-array) API data.
+  const safeExams = Array.isArray(exams) ? exams : [];
+  const safeResults = Array.isArray(results) ? results : [];
+
+  // Exam status counts (already scoped to this teacher's exams).
   const stats = {
-    total: exams.length,
-    draft: exams.filter(e => e.status === 'draft').length,
-    scheduled: exams.filter(e => e.status === 'scheduled').length,
-    open: exams.filter(e => e.status === 'registration_open').length,
-    completed: exams.filter(e => e.status === 'completed').length,
+    total: safeExams.length,
+    draft: safeExams.filter(e => e.status === 'draft').length,
+    scheduled: safeExams.filter(e => e.status === 'scheduled').length,
+    open: safeExams.filter(e => e.status === 'registration_open').length,
+    completed: safeExams.filter(e => e.status === 'completed').length,
   };
 
-  // Result-based statistics. Safe array so unexpected API data won't crash.
-  const safeResults = Array.isArray(results) ? results : [];
+  // Result-based statistics (already scoped to this teacher's results).
   const publishedResults = safeResults.filter(r => r.published === true);
   const unpublishedResults = safeResults.filter(r => r.published !== true);
-
-  // Average score as a percentage of score / totalQuestions. N/A when empty.
-  let averageScore = 'N/A';
-  if (safeResults.length > 0) {
-    const totalPercent = safeResults.reduce((sum, r) => {
-      const total = Number(r.totalQuestions);
-      const score = Number(r.score);
-      const percent = total > 0 ? (score / total) * 100 : 0;
-      return sum + percent;
-    }, 0);
-    averageScore = Math.round(totalPercent / safeResults.length) + '%';
-  }
 
   const resultStats = {
     totalSubmissions: safeResults.length,
     published: publishedResults.length,
     unpublished: unpublishedResults.length,
-    averageScore,
+    averageScore: calcAveragePercent(safeResults),
   };
+
+  // Per-course statistics for this teacher, from real exams/results/courses.
+  const courseStats = buildCourseStats(safeExams, safeResults, teacherCourses);
 
   const courses = MockApiService.getCoursesByTeacherId(user.id) || [];
 
@@ -161,49 +213,84 @@ function TeacherDashboard({ user }) {
         <button onClick={handleExport} className="secondary">Export to JSON</button>
       </div>
 
-      {/* Summary Section */}
+      {/* Summary Section. Each card navigates to the matching page/filter. */}
       <div className="summary-grid">
-        <div className="stat-card">
+        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => goExams('all')} title="View all exams">
           <h3>{stats.total}</h3>
           <p>Total Exams</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b', cursor: 'pointer' }} onClick={() => goExams('draft')} title="View draft exams">
           <h3>{stats.draft}</h3>
           <p>Drafts</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #6366f1' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #6366f1', cursor: 'pointer' }} onClick={() => goExams('scheduled')} title="View scheduled exams">
           <h3>{stats.scheduled}</h3>
           <p>Scheduled</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #10b981', cursor: 'pointer' }} onClick={() => goExams('registration_open')} title="View open exams">
           <h3>{stats.open}</h3>
           <p>Open</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #64748b' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #64748b', cursor: 'pointer' }} onClick={() => goExams('completed')} title="View completed exams">
           <h3>{stats.completed}</h3>
           <p>Completed</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #0ea5e9' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #0ea5e9', cursor: 'pointer' }} onClick={() => goGrades('all')} title="View all submissions">
           <h3>{resultStats.totalSubmissions}</h3>
           <p>Total Submissions</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #10b981' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #10b981', cursor: 'pointer' }} onClick={() => goGrades('published')} title="View published results">
           <h3>{resultStats.published}</h3>
           <p>Published Results</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #f59e0b', cursor: 'pointer' }} onClick={() => goGrades('unpublished')} title="View unpublished results">
           <h3>{resultStats.unpublished}</h3>
           <p>Unpublished Results</p>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid #4f46e5' }}>
+        <div className="stat-card" style={{ borderLeft: '4px solid #4f46e5', cursor: 'pointer' }} onClick={() => goGrades('all')} title="View student results">
           <h3>{resultStats.averageScore}</h3>
           <p>Average Score</p>
         </div>
       </div>
 
+      {/* Course Statistics — per-course breakdown for this teacher */}
+      <h3 style={{ marginTop: '40px' }}>Course Statistics</h3>
+      {courseStats.length === 0 ? (
+        <p style={{ padding: '30px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
+          No course statistics yet. Create an exam to get started.
+        </p>
+      ) : (
+        <div className="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Course</th>
+                <th>Exams</th>
+                <th>Open</th>
+                <th>Completed</th>
+                <th>Submissions</th>
+                <th>Avg Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {courseStats.map(cs => (
+                <tr key={cs.courseId}>
+                  <td style={{ fontWeight: '600' }}>{cs.title}</td>
+                  <td>{cs.examCount}</td>
+                  <td>{cs.openCount}</td>
+                  <td>{cs.completedCount}</td>
+                  <td>{cs.submissions}</td>
+                  <td>{cs.averageScore}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>Recent Exams</h3>
-        <button onClick={() => window.location.hash = '#manage'} className="secondary" style={{ fontSize: '0.8rem' }}>View All</button>
+        <button onClick={() => goExams('all')} className="secondary" style={{ fontSize: '0.8rem' }}>View All</button>
       </div>
 
       {exams.length === 0 ? (

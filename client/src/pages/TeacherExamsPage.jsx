@@ -5,7 +5,7 @@ import NotifyService from '../services/NotifyService';
 import ResultService from '../services/ResultService';
 import Question from '../models/Question';
 
-function TeacherExamsPage({ user, onOpenCreate }) {
+function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
   const [exams, setExams] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,9 +21,14 @@ function TeacherExamsPage({ user, onOpenCreate }) {
   const [submissionsLoading, setSubmissionsLoading] = useState(false);
   const [submissionsError, setSubmissionsError] = useState(null);
   
-  // Search and Filter states
+  // Search and Filter states.
+  // statusFilter can be pre-set from the Teacher Dashboard stat cards.
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'all');
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter || 'all');
+  }, [initialStatusFilter]);
 
   const handleToggleRegisteredStudents = async (examId) => {
     if (expandedExamId === examId) {

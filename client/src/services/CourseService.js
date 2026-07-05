@@ -19,9 +19,17 @@ class CourseService {
 
   static async getEnrolledCourses(studentId) {
     const allCourses = await this.getAllCourses();
-    return allCourses.filter(c => 
+    return allCourses.filter(c =>
       c.studentIds && c.studentIds.map(id => String(id)).includes(String(studentId))
     );
+  }
+
+  // Real (backend) courses that belong to a given teacher.
+  // Used for the Teacher Dashboard course statistics.
+  static async getCoursesByTeacherId(teacherId) {
+    const allCourses = await this.getAllCourses();
+    const safeCourses = Array.isArray(allCourses) ? allCourses : [];
+    return safeCourses.filter(c => String(c.teacherId) === String(teacherId));
   }
 
   static async joinCourse(studentId, courseId) {

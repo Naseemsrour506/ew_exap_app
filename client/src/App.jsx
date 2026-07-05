@@ -33,9 +33,33 @@ function App() {
   });
   const [currentExam, setCurrentExam] = useState(() => StorageService.get('currentExam'));
 
+  // Filters the Teacher Dashboard stat cards pass to the target pages when
+  // clicked (e.g. "Drafts" card -> Manage Exams filtered to draft exams).
+  const [teacherExamFilter, setTeacherExamFilter] = useState('all');
+  const [teacherGradesFilter, setTeacherGradesFilter] = useState('all');
+
   const changePage = (page) => {
     setCurrentPage(page);
     StorageService.save('currentPage', page);
+  };
+
+  // Navigation from the top menu should always show the unfiltered page,
+  // so reset the dashboard-driven filters before navigating.
+  const handleNavSelect = (page) => {
+    setTeacherExamFilter('all');
+    setTeacherGradesFilter('all');
+    changePage(page);
+  };
+
+  // Dashboard stat cards navigate to a page with a specific filter applied.
+  const goToTeacherExams = (status = 'all') => {
+    setTeacherExamFilter(status);
+    changePage('teacherExams');
+  };
+
+  const goToTeacherGrades = (published = 'all') => {
+    setTeacherGradesFilter(published);
+    changePage('teacherGrades');
   };
 
   function handleLogin(user) {
@@ -118,11 +142,17 @@ function renderPage() {
   }
 
   if (currentPage === 'teacher' && currentUser) {
-    return <TeacherDashboard user={currentUser} />;
+    return (
+      <TeacherDashboard
+        user={currentUser}
+        onViewExams={goToTeacherExams}
+        onViewGrades={goToTeacherGrades}
+      />
+    );
   }
 
   if (currentPage === 'teacherExams' && currentUser) {
-    return <TeacherExamsPage user={currentUser} onOpenCreate={() => changePage('createExam')} />;
+    return <TeacherExamsPage user={currentUser} onOpenCreate={() => changePage('createExam')} initialStatusFilter={teacherExamFilter} />;
   }
 
   if (currentPage === 'createExam' && currentUser) {
@@ -130,7 +160,7 @@ function renderPage() {
   }
 
   if (currentPage === 'teacherGrades' && currentUser) {
-    return <TeacherGradesPage user={currentUser} />;
+    return <TeacherGradesPage user={currentUser} initialPublishedFilter={teacherGradesFilter} />;
   }
 
   return <LoginPage onLogin={handleLogin} />;
@@ -141,7 +171,7 @@ function renderPage() {
       {currentPage !== 'takeExam' && currentPage !== 'examSuccess' && (
         <NavigationMenu
           currentPage={currentPage}
-          setCurrentPage={changePage}
+          setCurrentPage={handleNavSelect}
           currentUser={currentUser}
           onLogout={handleLogout}
         />
