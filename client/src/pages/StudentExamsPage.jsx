@@ -6,10 +6,21 @@ import RegistrationService from '../services/RegistrationService';
 import NotifyService from '../services/NotifyService';
 import CourseService from '../services/CourseService';
 
-function StudentExamsPage({ user, onBeginExam })
+function StudentExamsPage({ user, onBeginExam, initialStatusFilter })
 {
   // רשימת המבחנים שהסטודנט יכול לראות ולהירשם אליהם / להתחיל אותם
   const [exams, setExams] = useState([]);
+
+  // Filters: search by title, by course, and by status.
+  // statusFilter can be pre-set from the Student Dashboard stat cards
+  // ('all' | 'available' | 'registered' | 'completed').
+  const [searchTerm, setSearchTerm] = useState('');
+  const [courseFilter, setCourseFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'all');
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter || 'all');
+  }, [initialStatusFilter]);
 
   // רשימת המבחנים שהסטודנט כבר סיים
   const [finishedExams, setFinishedExams] = useState([]);
@@ -169,6 +180,30 @@ const getCourseName = (courseId) => {
 // אם exams הוא null / undefined / משהו אחר, נשתמש במערך ריק כדי למנוע קריסה
 
   const safeExams = Array.isArray(exams) ? exams : [];
+  const safeFinished = Array.isArray(finishedExams) ? finishedExams : [];
+
+  // Course dropdown options: only the courses the student is enrolled in.
+  const courseOptions = (Array.isArray(studentCourses) ? studentCourses : []).map(c => ({
+    id: String(c.id),
+    title: c.title,
+  }));
+
+  // Shared search + course matchers used by both lists.
+  const matchesText = (exam) => (exam.title || '').toLowerCase().includes(searchTerm.toLowerCase());
+  const matchesCourse = (exam) => courseFilter === 'all' || String(exam.courseId) === String(courseFilter);
+
+  // The status filter decides which section(s) appear.
+  const showAvailableSection = statusFilter === 'all' || statusFilter === 'available' || statusFilter === 'registered';
+  const showFinishedSection = statusFilter === 'all' || statusFilter === 'completed';
+
+  // 'registered' narrows the available list to exams the student is registered for.
+  const visibleAvailable = safeExams.filter(
+    (exam) => matchesText(exam) && matchesCourse(exam) &&
+      (statusFilter !== 'registered' || isRegistered(exam.id))
+  );
+  const visibleFinished = safeFinished.filter(
+    (exam) => matchesText(exam) && matchesCourse(exam)
+  );
 
   return (
     <div className="page-card">
@@ -177,13 +212,41 @@ const getCourseName = (courseId) => {
         <p style={{ color: '#64748b' }}>Check your upcoming exams and registration status.</p>
       </div>
 
-      {safeExams.length === 0 ? (
+      {/* Filters: search + course + status, all applied together. */}
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '200px' }}>
+          <input
+            type="text"
+            placeholder="Search by title..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        <div style={{ width: '200px' }}>
+          <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
+            <option value="all">All Courses</option>
+            {courseOptions.map(c => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+        </div>
+        <div style={{ width: '200px' }}>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="all">All Exams</option>
+            <option value="available">Available</option>
+            <option value="registered">Registered</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      {showAvailableSection && (visibleAvailable.length === 0 ? (
         <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center', marginBottom: '40px' }}>
-          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams available for your courses at the moment.</p>
+          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams match your filters.</p>
         </div>
       ) : (
         <div className="exam-grid" style={{ marginBottom: '60px' }}>
-          {safeExams.map((exam) => (
+          {visibleAvailable.map((exam) => (
             <div key={exam.id} className="exam-item">
               <div className="exam-header">
                 <div>
@@ -253,21 +316,23 @@ const getCourseName = (courseId) => {
             </div>
           ))}
         </div>
-      )}
+      ))}
 
       {/* Finished Exams Section */}
+      {showFinishedSection && (
       <div style={{ textAlign: 'center', marginBottom: '40px', marginTop: '40px' }}>
         <h2>Finished Exams</h2>
         <p style={{ color: '#64748b' }}>Exams you have already completed.</p>
       </div>
+      )}
 
-      {finishedExams.length === 0 ? (
+      {showFinishedSection && (visibleFinished.length === 0 ? (
         <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
-          <p style={{ color: '#64748b' }}>You haven't finished any exams yet.</p>
+          <p style={{ color: '#64748b' }}>{statusFilter === 'all' ? "You haven't finished any exams yet." : 'No exams match your filters.'}</p>
         </div>
       ) : (
         <div className="exam-grid">
-          {finishedExams.map((exam) => (
+          {visibleFinished.map((exam) => (
             <div key={exam.id} className="exam-item" style={{ opacity: 0.8 }}>
               <div className="exam-header">
                 <div>
@@ -285,7 +350,7 @@ const getCourseName = (courseId) => {
             </div>
           ))}
         </div>
-      )}
+      ))}
     </div>
   );
 }

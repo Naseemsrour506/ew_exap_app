@@ -38,6 +38,10 @@ function App() {
   const [teacherExamFilter, setTeacherExamFilter] = useState('all');
   const [teacherGradesFilter, setTeacherGradesFilter] = useState('all');
 
+  // Filter the Student Dashboard stat cards pass to the exams page when clicked
+  // (e.g. "Registered Exams" card -> My Exams filtered to registered exams).
+  const [studentExamFilter, setStudentExamFilter] = useState('all');
+
   const changePage = (page) => {
     setCurrentPage(page);
     StorageService.save('currentPage', page);
@@ -48,6 +52,7 @@ function App() {
   const handleNavSelect = (page) => {
     setTeacherExamFilter('all');
     setTeacherGradesFilter('all');
+    setStudentExamFilter('all');
     changePage(page);
   };
 
@@ -60,6 +65,11 @@ function App() {
   const goToTeacherGrades = (published = 'all') => {
     setTeacherGradesFilter(published);
     changePage('teacherGrades');
+  };
+
+  const goToStudentExams = (status = 'all') => {
+    setStudentExamFilter(status);
+    changePage('studentExams');
   };
 
   function handleLogin(user) {
@@ -107,9 +117,10 @@ function renderPage() {
 
   if (currentPage === 'student' && currentUser) {
     return (
-      <StudentDashboard 
-        user={currentUser} 
-        onViewExams={() => changePage('studentExams')} 
+      <StudentDashboard
+        user={currentUser}
+        onViewExams={goToStudentExams}
+        onViewGrades={() => changePage('studentGrades')}
         onBrowseCourses={() => changePage('browseCourses')}
       />
     );
@@ -126,7 +137,7 @@ function renderPage() {
   }
 
   if (currentPage === 'studentExams' && currentUser) {
-    return <StudentExamsPage user={currentUser} onBeginExam={handleBeginExam} />;
+    return <StudentExamsPage user={currentUser} onBeginExam={handleBeginExam} initialStatusFilter={studentExamFilter} />;
   }
 
   if (currentPage === 'studentGrades' && currentUser) {
