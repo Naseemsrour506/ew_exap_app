@@ -203,13 +203,13 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '40px' }}>
         <h3>Your Enrolled Courses</h3>
-        <button onClick={onBrowseCourses} className="secondary" style={{ fontSize: '0.85rem' }}>+ Browse Courses</button>
+        <button onClick={onBrowseCourses} className="secondary" style={{ fontSize: '0.85rem' }}>+ Find &amp; Join Courses</button>
       </div>
 
       {courses.length === 0 ? (
         <div style={{ padding: '60px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center', color: '#64748b', border: '2px dashed #e2e8f0' }}>
           <p style={{ fontSize: '1.1rem', marginBottom: '20px' }}>You are not enrolled in any courses yet.</p>
-          <button onClick={onBrowseCourses} style={{ padding: '10px 25px' }}>Browse Available Courses</button>
+          <button onClick={onBrowseCourses} style={{ padding: '10px 25px' }}>Find &amp; Join Courses</button>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
@@ -225,8 +225,8 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
                   {hasOpenExam(course.id) ? 'Exams Available' : 'No Open Exams'}
                 </span>
                 {hasOpenExam(course.id) && (
-                  <button 
-                    onClick={onViewExams}
+                  <button
+                    onClick={() => onViewExams()}
                     style={{ padding: '6px 16px', fontSize: '0.8rem' }}
                   >
                     Go to Exams
