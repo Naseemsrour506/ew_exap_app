@@ -380,6 +380,30 @@ button.secondary:hover {
 button.danger { background: var(--danger); }
 button.danger:hover { background: #dc2626; }
 
+/* Positive / create-save actions */
+button.success { background: var(--success); }
+button.success:hover { background: #059669; }
+
+/* Compact button for table rows and card action groups */
+button.btn-sm { padding: 7px 14px; font-size: 0.8rem; border-radius: 9px; }
+
+/* Full-width button (forms, single-action cards) */
+button.btn-block { width: 100%; }
+
+/* Disabled buttons read as intentionally inactive, not just faded */
+button:disabled,
+button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+button:disabled:hover,
+button[disabled]:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 /* ---------------------------------- Cards --------------------------------- */
 .exam-item,
 .course-card,
@@ -424,6 +448,110 @@ button.danger:hover { background: #dc2626; }
   flex-wrap: wrap;
 }
 
+/* -------------------------------- Layout utilities ------------------------ */
+/* Consistent page header: title/subtitle on the start side, actions on the end. */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.page-header h2 { margin-bottom: 6px; }
+
+.page-header .subtitle {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.page-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Centered header variant for auth / focused single-column pages. */
+.page-header.centered {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Section heading (with an optional trailing action) between content blocks. */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 40px 0 18px;
+}
+
+.section-head:first-child { margin-top: 0; }
+
+/* One consistent look for every "nothing here yet" block. */
+.empty-state {
+  padding: 48px 32px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-state p { margin: 0 0 6px; font-size: 1.05rem; }
+
+.empty-state .empty-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Filter / search toolbar shared by list pages. */
+.filter-bar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.filter-bar .filter-search { flex: 1 1 220px; min-width: 200px; }
+.filter-bar .filter-select { width: 200px; }
+
+/* Responsive grid shared by course / exam card lists. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* Aligned button groups (card / table row actions). */
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.actions.end { justify-content: flex-end; }
+
+/* Consistent submit/cancel row at the bottom of forms. */
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.form-actions .grow { flex: 1; }
+
+/* Wide forms (multi-column) opt out of the narrow default width. */
+form.form-wide { max-width: 100%; }
+
 /* ---------------------------------- Responsive ---------------------------- */
 @media (max-width: 768px) {
   .app { padding: 14px 12px 40px; }
@@ -433,4 +561,7 @@ button.danger:hover { background: #dc2626; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
   .nav-menu { gap: 4px; }
   .nav-menu button { padding: 9px 14px; font-size: 0.85rem; }
+  .filter-bar .filter-search,
+  .filter-bar .filter-select { width: 100%; flex-basis: 100%; }
+  .page-header-actions { width: 100%; }
 }

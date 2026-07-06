@@ -30,9 +30,9 @@ function CreateCoursePage({ onCancel, onCreated }) {
 
   return (
     <div className="page-card" style={{ maxWidth: '640px' }}>
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+      <div className="page-header centered">
         <h2>Create New Course</h2>
-        <p style={{ color: '#64748b' }}>
+        <p className="subtitle">
           Add a course you teach. Students will be able to find and join it from the Find &amp; Join Courses page.
         </p>
       </div>
@@ -59,11 +59,11 @@ function CreateCoursePage({ onCancel, onCreated }) {
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '15px', marginTop: '30px' }}>
-          <button type="submit" disabled={isSubmitting} style={{ flex: 2, backgroundColor: '#10b981' }}>
+        <div className="form-actions">
+          <button type="submit" className="success grow" disabled={isSubmitting}>
             {isSubmitting ? 'Creating...' : 'Create Course'}
           </button>
-          <button type="button" onClick={onCancel} className="secondary" style={{ flex: 1 }}>Cancel</button>
+          <button type="button" onClick={onCancel} className="secondary">Cancel</button>
         </div>
       </form>
     </div>

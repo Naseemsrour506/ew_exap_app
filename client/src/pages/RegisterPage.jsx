@@ -26,7 +26,10 @@ function RegisterPage() {
 
   return (
     <div className="page-card auth-card">
-      <h2>Register</h2>
+      <div className="page-header centered">
+        <h2>Create your account</h2>
+        <p className="subtitle">Register as a student or teacher to get started.</p>
+      </div>
 
       <form onSubmit={handleRegister}>
         <div className="form-group">

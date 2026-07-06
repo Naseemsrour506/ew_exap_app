@@ -142,9 +142,9 @@ function CreateExamPage({ user, onCancel, onCreated }) {
 
   return (
     <div className="page-card" style={{ maxWidth: '900px' }}>
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+      <div className="page-header centered">
         <h2>Create New Exam</h2>
-        <p style={{ color: '#64748b' }}>Design your exam and add questions for your students.</p>
+        <p className="subtitle">Design your exam and add questions for your students.</p>
       </div>
 
       {!coursesLoading && !hasCourses && (
@@ -156,7 +156,7 @@ function CreateExamPage({ user, onCancel, onCreated }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form className="form-wide" onSubmit={handleSubmit}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
           <div>
             <div className="form-group">
@@ -325,7 +325,7 @@ function CreateExamPage({ user, onCancel, onCreated }) {
             </div>
           )}
           
-          <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#6366f1', marginTop: '10px', width: '100%' }}>
+          <button type="button" onClick={handleAddQuestion} className="btn-block" style={{ marginTop: '10px' }}>
             + Add Question to Exam
           </button>
         </div>
@@ -353,8 +353,8 @@ function CreateExamPage({ user, onCancel, onCreated }) {
                     <button
                       type="button"
                       onClick={() => handleRemoveSavedQuestion(qIdx)}
-                      className="danger"
-                      style={{ padding: '6px 12px', fontSize: '0.8rem', flexShrink: 0 }}
+                      className="danger btn-sm"
+                      style={{ flexShrink: 0 }}
                     >
                       Remove
                     </button>
@@ -382,11 +382,11 @@ function CreateExamPage({ user, onCancel, onCreated }) {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '15px', marginTop: '40px' }}>
-          <button type="submit" disabled={isSubmitting || coursesLoading || !hasCourses} style={{ flex: 2, backgroundColor: '#10b981', opacity: (coursesLoading || !hasCourses) ? 0.6 : 1 }}>
+        <div className="form-actions">
+          <button type="submit" className="success grow" disabled={isSubmitting || coursesLoading || !hasCourses}>
             {isSubmitting ? 'Creating...' : 'Create Exam'}
           </button>
-          <button type="button" onClick={onCancel} className="secondary" style={{ flex: 1 }}>Cancel</button>
+          <button type="button" onClick={onCancel} className="secondary">Cancel</button>
         </div>
       </form>
     </div>

@@ -190,14 +190,14 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
 
   return (
     <div className="page-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+      <div className="page-header">
         <div>
           <h2>Teacher Dashboard</h2>
-          <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong></p>
+          <p className="subtitle">Welcome back, <strong>{user.fullName}</strong></p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="page-header-actions">
           {onCreateCourse && (
-            <button onClick={onCreateCourse} style={{ backgroundColor: '#10b981' }}>+ Create Course</button>
+            <button onClick={onCreateCourse} className="success">+ Create Course</button>
           )}
           <button onClick={handleExport} className="secondary">Export to JSON</button>
         </div>
@@ -244,11 +244,11 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
       </div>
 
       {/* Course Statistics — per-course breakdown for this teacher */}
-      <h3 style={{ marginTop: '40px' }}>Course Statistics</h3>
+      <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Course Statistics</h3>
       {courseStats.length === 0 ? (
-        <p style={{ padding: '30px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
-          No course statistics yet. Create an exam to get started.
-        </p>
+        <div className="empty-state">
+          <p>No course statistics yet. Create an exam to get started.</p>
+        </div>
       ) : (
         <div className="table-responsive">
           <table>
@@ -278,15 +278,15 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div className="section-head">
         <h3>Recent Exams</h3>
-        <button onClick={() => goExams('all')} className="secondary" style={{ fontSize: '0.8rem' }}>View All</button>
+        <button onClick={() => goExams('all')} className="secondary btn-sm">View All</button>
       </div>
 
       {exams.length === 0 ? (
-        <p style={{ padding: '40px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
-          You haven't created any exams yet.
-        </p>
+        <div className="empty-state">
+          <p>You haven't created any exams yet.</p>
+        </div>
       ) : (
         <div className="table-responsive">
           <table>
@@ -311,20 +311,13 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
                   </td>
                   <td><strong>{exam.registeredCount || 0}</strong></td>
                   <td>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="actions">
                       {exam.status !== 'completed' && (
-                        <button 
-                          onClick={() => handleEdit(exam)}
-                          style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#3b82f6' }}
-                        >
+                        <button onClick={() => handleEdit(exam)} className="btn-sm">
                           Edit
                         </button>
                       )}
-                      <button 
-                        onClick={() => handleDelete(exam.id)}
-                        className="danger"
-                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                      >
+                      <button onClick={() => handleDelete(exam.id)} className="danger btn-sm">
                         Del
                       </button>
                     </div>
@@ -336,13 +329,18 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
         </div>
       )}
 
-      <h3 style={{ marginTop: '40px' }}>Your Courses</h3>
+      <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Your Courses</h3>
       {teacherCourses.length === 0 ? (
-        <p style={{ padding: '40px', background: '#f8fafc', borderRadius: '16px', textAlign: 'center', color: '#64748b' }}>
-          No courses yet. Create a course to get started.
-        </p>
+        <div className="empty-state">
+          <p>No courses yet. Create a course to get started.</p>
+          {onCreateCourse && (
+            <div className="empty-actions">
+              <button onClick={onCreateCourse} className="success">+ Create Course</button>
+            </div>
+          )}
+        </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>
+        <div className="card-grid">
           {teacherCourses.map((course) => (
             <div key={course.id} className="course-card">
               <h4 style={{ margin: '0 0 8px 0' }}>{course.title}</h4>

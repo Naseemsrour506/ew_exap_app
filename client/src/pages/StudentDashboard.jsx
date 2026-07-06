@@ -135,9 +135,9 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
 
   return (
     <div className="page-card">
-      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+      <div className="page-header centered">
         <h2>Student Dashboard</h2>
-        <p style={{ color: '#64748b' }}>Welcome back, <strong>{user.fullName}</strong>! Here's an overview of your courses.</p>
+        <p className="subtitle">Welcome back, <strong>{user.fullName}</strong>! Here's an overview of your courses.</p>
       </div>
 
       {/* Statistics summary. Clickable cards navigate to the matching page. */}
@@ -171,7 +171,7 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
       {/* Course Statistics — per-course breakdown for the student */}
       {courses.length > 0 && (
         <>
-          <h3 style={{ marginTop: '40px' }}>Course Statistics</h3>
+          <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Course Statistics</h3>
           <div className="table-responsive" style={{ marginTop: '15px' }}>
             <table>
               <thead>
@@ -201,18 +201,20 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
         </>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', marginTop: '40px' }}>
+      <div className="section-head">
         <h3>Your Enrolled Courses</h3>
-        <button onClick={onBrowseCourses} className="secondary" style={{ fontSize: '0.85rem' }}>+ Find &amp; Join Courses</button>
+        <button onClick={onBrowseCourses} className="secondary btn-sm">+ Find &amp; Join Courses</button>
       </div>
 
       {courses.length === 0 ? (
-        <div style={{ padding: '60px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center', color: '#64748b', border: '2px dashed #e2e8f0' }}>
-          <p style={{ fontSize: '1.1rem', marginBottom: '20px' }}>You are not enrolled in any courses yet.</p>
-          <button onClick={onBrowseCourses} style={{ padding: '10px 25px' }}>Find &amp; Join Courses</button>
+        <div className="empty-state">
+          <p>You are not enrolled in any courses yet.</p>
+          <div className="empty-actions">
+            <button onClick={onBrowseCourses}>Find &amp; Join Courses</button>
+          </div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+        <div className="card-grid">
           {courses.map((course) => (
             <div key={course.id} className="course-card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               <div style={{ flex: 1 }}>
@@ -225,10 +227,7 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
                   {hasOpenExam(course.id) ? 'Exams Available' : 'No Open Exams'}
                 </span>
                 {hasOpenExam(course.id) && (
-                  <button
-                    onClick={() => onViewExams()}
-                    style={{ padding: '6px 16px', fontSize: '0.8rem' }}
-                  >
+                  <button onClick={() => onViewExams()} className="btn-sm">
                     Go to Exams
                   </button>
                 )}

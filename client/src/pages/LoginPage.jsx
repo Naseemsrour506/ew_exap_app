@@ -22,7 +22,10 @@ function LoginPage({ onLogin }) {
 
   return (
     <div className="page-card auth-card">
-      <h2>Login</h2>
+      <div className="page-header centered">
+        <h2>Welcome back</h2>
+        <p className="subtitle">Sign in to continue to your dashboard.</p>
+      </div>
 
       <form onSubmit={handleLogin}>
         <div className="form-group">
@@ -51,7 +54,7 @@ function LoginPage({ onLogin }) {
       </form>
 
       <p className="hint">
-        Try: student@test.com / 123456 or teacher@test.com / 123456
+        Don't have an account yet? Use the Register tab to create one.
       </p>
     </div>
   );

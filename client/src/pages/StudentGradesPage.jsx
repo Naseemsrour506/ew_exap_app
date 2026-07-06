@@ -39,14 +39,14 @@ function StudentGradesPage({ user }) {
 
   return (
     <div className="page-card">
-      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+      <div className="page-header centered">
         <h2>Your Performance</h2>
-        <p style={{ color: '#64748b' }}>Review your scores and feedback for completed exams.</p>
+        <p className="subtitle">Review your scores and feedback for completed exams.</p>
       </div>
-      
+
       {results.length === 0 ? (
-        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
-          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>You haven't completed any exams yet.</p>
+        <div className="empty-state">
+          <p>You haven't completed any exams yet.</p>
         </div>
       ) : (
         <div className="grades-list">

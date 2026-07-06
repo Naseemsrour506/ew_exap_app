@@ -54,17 +54,25 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
 
   return (
     <div className="page-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+      <div className="page-header">
         <div>
           <h2>Find &amp; Join Courses</h2>
-          <p style={{ color: '#64748b' }}>Browse every course offered and join the ones you want to take.</p>
+          <p className="subtitle">Browse every course offered and join the ones you want to take.</p>
         </div>
-        <button onClick={onBack} className="secondary">Back to Dashboard</button>
+        <div className="page-header-actions">
+          <button onClick={onBack} className="secondary">Back to Dashboard</button>
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '25px' }}>
+      {courses.length === 0 ? (
+        <div className="empty-state">
+          <p>No courses are available yet.</p>
+          <p style={{ fontSize: '0.9rem' }}>Please check back later once a teacher creates a course.</p>
+        </div>
+      ) : (
+      <div className="card-grid">
         {courses.map((course) => (
-          <div key={course.id} className="course-card" style={{ display: 'flex', flexDirection: 'column', padding: '25px', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
+          <div key={course.id} className="course-card" style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ flex: 1 }}>
               <h4 style={{ margin: '0 0 10px 0', fontSize: '1.25rem', color: '#1e293b' }}>{course.title}</h4>
               <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: '15px', minHeight: '40px' }}>{course.description}</p>
@@ -75,14 +83,14 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
 
             <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '20px' }}>
               {isEnrolled(course.id) ? (
-                <button disabled style={{ width: '100%', backgroundColor: '#f1f5f9', color: '#94a3b8', cursor: 'default' }}>
-                  Already Enrolled
+                <button className="secondary btn-block" disabled>
+                  ✓ Already Enrolled
                 </button>
               ) : (
-                <button 
-                  onClick={() => handleJoinCourse(course.id)} 
+                <button
+                  onClick={() => handleJoinCourse(course.id)}
                   disabled={isJoining}
-                  style={{ width: '100%', backgroundColor: '#6366f1' }}
+                  className="btn-block"
                 >
                   {isJoining ? 'Joining...' : 'Join Course'}
                 </button>
@@ -91,6 +99,7 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

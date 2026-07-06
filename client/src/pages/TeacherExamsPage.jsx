@@ -237,12 +237,14 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
     <div className="page-card">
       {editingExam ? (
         <div className="edit-form" style={{ maxWidth: '800px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div className="page-header">
             <h2>Edit Exam</h2>
-            <button onClick={() => setEditingExam(null)} className="secondary">Back to List</button>
+            <div className="page-header-actions">
+              <button onClick={() => setEditingExam(null)} className="secondary">Back to List</button>
+            </div>
           </div>
-          
-          <form onSubmit={handleUpdate}>
+
+          <form className="form-wide" onSubmit={handleUpdate}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div className="form-group">
                 <label>Title</label>
@@ -311,7 +313,7 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
             <div style={{ marginTop: '30px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                 <h3>Questions ({editingExam.questions?.length || 0})</h3>
-                <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#10b981', padding: '6px 12px' }}>+ Add Question</button>
+                <button type="button" onClick={handleAddQuestion} className="success btn-sm">+ Add Question</button>
               </div>
 
               {editingExam.questions?.map((q, qIdx) => (
@@ -324,7 +326,7 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
                       onChange={(e) => updateQuestion(qIdx, 'text', e.target.value)}
                       style={{ flex: 1 }}
                     />
-                    <button type="button" onClick={() => handleRemoveQuestion(qIdx)} className="danger" style={{ padding: '6px 12px' }}>Remove</button>
+                    <button type="button" onClick={() => handleRemoveQuestion(qIdx)} className="danger btn-sm">Remove</button>
                   </div>
 
                   <div className="form-group" style={{ marginBottom: '10px' }}>
@@ -379,30 +381,35 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
               ))}
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '30px' }}>
-              <button type="submit" style={{ flex: 1 }}>Save Changes</button>
-              <button type="button" onClick={() => setEditingExam(null)} className="secondary" style={{ flex: 1 }}>Cancel</button>
+            <div className="form-actions">
+              <button type="submit" className="success grow">Save Changes</button>
+              <button type="button" onClick={() => setEditingExam(null)} className="secondary grow">Cancel</button>
             </div>
           </form>
         </div>
       ) : (
         <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-            <h2>Manage Exams</h2>
-            <button onClick={onOpenCreate} style={{ backgroundColor: '#10b981' }}>+ Create New Exam</button>
+          <div className="page-header">
+            <div>
+              <h2>Manage Exams</h2>
+              <p className="subtitle">Create, edit, and review all of your exams.</p>
+            </div>
+            <div className="page-header-actions">
+              <button onClick={onOpenCreate} className="success">+ Create New Exam</button>
+            </div>
           </div>
-          
+
           {/* Search and Filters */}
-          <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '200px' }}>
-              <input 
-                type="text" 
-                placeholder="Search by title..." 
+          <div className="filter-bar">
+            <div className="filter-search">
+              <input
+                type="text"
+                placeholder="Search by title..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div style={{ width: '200px' }}>
+            <div className="filter-select">
               <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
                 <option value="all">All Courses</option>
                 {courseOptions.map(course => (
@@ -410,7 +417,7 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
                 ))}
               </select>
             </div>
-            <div style={{ width: '200px' }}>
+            <div className="filter-select">
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 <option value="all">All Statuses</option>
                 <option value="draft">Draft</option>
@@ -423,9 +430,11 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
           </div>
 
           {filteredExams.length === 0 ? (
-            <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
-              <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams match your filters.</p>
-              <button onClick={() => { setSearchTerm(''); setStatusFilter('all'); setCourseFilter('all'); }} className="secondary" style={{ marginTop: '15px' }}>Clear Filters</button>
+            <div className="empty-state">
+              <p>No exams match your filters.</p>
+              <div className="empty-actions">
+                <button onClick={() => { setSearchTerm(''); setStatusFilter('all'); setCourseFilter('all'); }} className="secondary">Clear Filters</button>
+              </div>
             </div>
           ) : (
             <div className="exam-grid">
@@ -451,16 +460,16 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
                       <strong>{exam.questions?.length || 0}</strong> Questions | 
                       <strong> {exam.registeredCount || 0}</strong> Registered
                     </div>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="actions">
                       {exam.status !== 'completed' && (
-                        <button onClick={() => setEditingExam(exam)} style={{ backgroundColor: '#3b82f6', padding: '6px 12px' }}>Edit</button>
+                        <button onClick={() => setEditingExam(exam)} className="btn-sm">Edit</button>
                       )}
-                      <button onClick={() => handleDuplicate(exam)} style={{ backgroundColor: '#6366f1', padding: '6px 12px' }}>Duplicate</button>
-                      <button onClick={() => handleDelete(exam.id)} className="danger" style={{ padding: '6px 12px' }}>Delete</button>
-                      <button onClick={() => handleToggleRegisteredStudents(exam.id)} style={{ backgroundColor: '#0ea5e9', padding: '6px 12px' }}>
+                      <button onClick={() => handleDuplicate(exam)} className="secondary btn-sm">Duplicate</button>
+                      <button onClick={() => handleDelete(exam.id)} className="danger btn-sm">Delete</button>
+                      <button onClick={() => handleToggleRegisteredStudents(exam.id)} className="secondary btn-sm">
                         {expandedExamId === exam.id ? 'Hide Registered Students' : 'View Registered Students'}
                       </button>
-                      <button onClick={() => handleToggleSubmissions(exam.id)} style={{ backgroundColor: '#8b5cf6', padding: '6px 12px' }}>
+                      <button onClick={() => handleToggleSubmissions(exam.id)} className="secondary btn-sm">
                         {expandedSubmissionsExamId === exam.id ? 'Hide Submissions' : 'View Submissions'}
                       </button>
                     </div>

@@ -207,14 +207,14 @@ const getCourseName = (courseId) => {
 
   return (
     <div className="page-card">
-      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+      <div className="page-header centered">
         <h2>Available Exams</h2>
-        <p style={{ color: '#64748b' }}>Check your upcoming exams and registration status.</p>
+        <p className="subtitle">Check your upcoming exams and registration status.</p>
       </div>
 
       {/* Filters: search + course + status, all applied together. */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: '200px' }}>
+      <div className="filter-bar">
+        <div className="filter-search">
           <input
             type="text"
             placeholder="Search by title..."
@@ -222,7 +222,7 @@ const getCourseName = (courseId) => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div style={{ width: '200px' }}>
+        <div className="filter-select">
           <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
             <option value="all">All Courses</option>
             {courseOptions.map(c => (
@@ -230,7 +230,7 @@ const getCourseName = (courseId) => {
             ))}
           </select>
         </div>
-        <div style={{ width: '200px' }}>
+        <div className="filter-select">
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">All Exams</option>
             <option value="available">Available</option>
@@ -241,8 +241,8 @@ const getCourseName = (courseId) => {
       </div>
 
       {showAvailableSection && (visibleAvailable.length === 0 ? (
-        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center', marginBottom: '40px' }}>
-          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams match your filters.</p>
+        <div className="empty-state" style={{ marginBottom: '40px' }}>
+          <p>No exams match your filters.</p>
         </div>
       ) : (
         <div className="exam-grid" style={{ marginBottom: '60px' }}>
@@ -274,7 +274,7 @@ const getCourseName = (courseId) => {
                 </div>
 
                 {exam.status === 'registration_open' ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div className="actions">
                     {isSubmitted(exam.id) ? (
                       <span style={{ color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>Already submitted</span>
                     ) : isRegistered(exam.id) ? (
@@ -282,32 +282,25 @@ const getCourseName = (courseId) => {
                         <span style={{ color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>✓ Registered</span>
                         <button
                           onClick={() => onBeginExam(exam)}
-                          style={{
-                            backgroundColor: '#10b981',
-                            padding: '8px 20px'
-                          }}
+                          className="success btn-sm"
                         >
                           Begin Exam
                         </button>
                       </>
                     ) : (
-                      <button 
+                      <button
                         onClick={() => handleRegister(exam.id)}
                         disabled={exam.isFull && exam.isFull()}
-                        style={{ 
-                          backgroundColor: (exam.isFull && exam.isFull()) ? '#cbd5e1' : '#6366f1',
-                          padding: '8px 20px'
-                        }}
+                        className="btn-sm"
                       >
                         {(exam.isFull && exam.isFull()) ? 'Exam Full' : 'Register'}
                       </button>
                     )}
                   </div>
                 ) : (
-                  <button 
-                    disabled 
-                    className="secondary"
-                    style={{ padding: '8px 20px', opacity: 0.6 }}
+                  <button
+                    disabled
+                    className="secondary btn-sm"
                   >
                     Scheduled
                   </button>
@@ -327,8 +320,8 @@ const getCourseName = (courseId) => {
       )}
 
       {showFinishedSection && (visibleFinished.length === 0 ? (
-        <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center' }}>
-          <p style={{ color: '#64748b' }}>{statusFilter === 'all' ? "You haven't finished any exams yet." : 'No exams match your filters.'}</p>
+        <div className="empty-state">
+          <p>{statusFilter === 'all' ? "You haven't finished any exams yet." : 'No exams match your filters.'}</p>
         </div>
       ) : (
         <div className="exam-grid">

@@ -57,12 +57,12 @@ function TeacherGradesPage({ user, initialPublishedFilter }) {
 
   return (
     <div className="page-card" style={{ maxWidth: '1000px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+      <div className="page-header">
         <div>
           <h2>Student Results</h2>
-          <p style={{ color: '#64748b' }}>Monitor performance and scores across all your exams.</p>
+          <p className="subtitle">Monitor performance and scores across all your exams.</p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="page-header-actions">
           <div style={{ width: '180px' }}>
             <select value={publishedFilter} onChange={(e) => setPublishedFilter(e.target.value)}>
               <option value="all">All Results</option>
@@ -70,7 +70,7 @@ function TeacherGradesPage({ user, initialPublishedFilter }) {
               <option value="unpublished">Unpublished</option>
             </select>
           </div>
-          <div style={{ width: '300px' }}>
+          <div style={{ width: '260px' }}>
             <input
               type="text"
               placeholder="Search student or exam..."
@@ -82,8 +82,8 @@ function TeacherGradesPage({ user, initialPublishedFilter }) {
       </div>
 
       {filteredResults.length === 0 ? (
-        <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
-          <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No results found.</p>
+        <div className="empty-state">
+          <p>No results found.</p>
         </div>
       ) : (
         <div className="table-responsive">
@@ -133,7 +133,7 @@ function TeacherGradesPage({ user, initialPublishedFilter }) {
                     <td>
                       <button
                         onClick={() => handleTogglePublish(result)}
-                        style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: result.published ? '#64748b' : '#10b981' }}
+                        className={result.published ? 'secondary btn-sm' : 'success btn-sm'}
                       >
                         {result.published ? 'Unpublish' : 'Publish'}
                       </button>
