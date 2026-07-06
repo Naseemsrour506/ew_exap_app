@@ -22,6 +22,26 @@ class CourseService {
     );
   }
 
+  // Teacher-only: create a new course. The backend stamps teacher_id from the
+  // JWT, so we only send title + description. Route is protected -> send the JWT.
+  static async createCourse(title, description) {
+    const response = await fetch(API_BASE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: JSON.stringify({ title, description }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `Server error: ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
   // Real (backend) courses that belong to a given teacher.
   // Used for the Teacher Dashboard course statistics.
   static async getCoursesByTeacherId(teacherId) {

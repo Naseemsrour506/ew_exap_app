@@ -6,6 +6,7 @@ import StorageService from './services/StorageService';
 import ConfigurationService from './services/ConfigurationService';
 import TeacherExamsPage from './pages/TeacherExamsPage';
 import CreateExamPage from './pages/CreateExamPage';
+import CreateCoursePage from './pages/CreateCoursePage';
 import StudentExamsPage from './pages/StudentExamsPage';
 import StudentGradesPage from './pages/StudentGradesPage';
 import TakeExamPage from './pages/TakeExamPage';
@@ -158,6 +159,17 @@ function renderPage() {
         user={currentUser}
         onViewExams={goToTeacherExams}
         onViewGrades={goToTeacherGrades}
+        onCreateCourse={() => changePage('createCourse')}
+      />
+    );
+  }
+
+  if (currentPage === 'createCourse' && currentUser) {
+    return (
+      <CreateCoursePage
+        user={currentUser}
+        onCancel={() => changePage('teacher')}
+        onCreated={() => changePage('teacher')}
       />
     );
   }

@@ -541,6 +541,64 @@ app.get("/api/courses", async (req, res) => {
   }
 });
 
+app.post("/api/courses", requireAuth, requireRole("teacher"), async (req, res) => {
+  // Ownership: a course is always created for the logged-in teacher —
+  // never trust req.body.teacherId.
+  const teacherId = req.user.id;
+  const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+  const description =
+    typeof req.body.description === "string" ? req.body.description.trim() : "";
+
+  if (!title) {
+    return res.status(400).json({ message: "Course title is required" });
+  }
+
+  try {
+    const inserted = await pool.query(
+      `
+      INSERT INTO courses (title, description, teacher_id)
+      VALUES ($1, $2, $3)
+      RETURNING id
+      `,
+      [title, description || null, teacherId]
+    );
+
+    // Re-select so the response matches the GET /api/courses shape exactly
+    // (including the generated slug id and an empty studentIds list).
+    const result = await pool.query(
+      `
+      SELECT
+        c.*,
+        LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+        COALESCE(
+          json_agg(sc.student_id) FILTER (WHERE sc.student_id IS NOT NULL),
+          '[]'
+        ) AS student_ids
+      FROM courses c
+      LEFT JOIN student_courses sc ON sc.course_id = c.id
+      WHERE c.id = $1
+      GROUP BY c.id
+      `,
+      [inserted.rows[0].id]
+    );
+
+    const row = result.rows[0];
+    res.status(201).json({
+      id: row.course_slug,
+      dbId: row.id,
+      title: row.title,
+      description: row.description,
+      teacherId: legacyTeacherId(row.teacher_id),
+      dbTeacherId: row.teacher_id,
+      studentIds: row.student_ids.map((id) => legacyStudentId(id)),
+      createdAt: row.created_at,
+    });
+  } catch (error) {
+    console.error("Error creating course:", error);
+    res.status(500).json({ message: "Failed to create course" });
+  }
+});
+
 app.post("/api/courses/join", requireAuth, requireRole("student"), async (req, res) => {
   // Ownership: a student can only enroll themselves — never trust req.body.studentId.
   const studentId = req.user.id;

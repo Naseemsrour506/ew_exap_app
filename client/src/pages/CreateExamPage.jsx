@@ -1,17 +1,18 @@
-import { useState } from 'react';
-import MockApiService from '../services/MockApiService';
+import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
+import CourseService from '../services/CourseService';
 import NotifyService from '../services/NotifyService';
 import Question from '../models/Question';
 
 function CreateExamPage({ user, onCancel, onCreated }) {
-  const courses = MockApiService.getCoursesByTeacherId(user.id);
+  const [courses, setCourses] = useState([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const [examData, setExamData] = useState({
     title: '',
     description: '',
-    courseId: courses.length > 0 ? courses[0].id : '',
+    courseId: '',
     date: '',
     duration: '',
     location: '',
@@ -19,6 +20,32 @@ function CreateExamPage({ user, onCancel, onCreated }) {
     maxStudents: 30,
     questions: []
   });
+
+  // Load the teacher's real courses from the backend for the course dropdown.
+  useEffect(() => {
+    let mounted = true;
+    async function loadCourses() {
+      try {
+        setCoursesLoading(true);
+        const data = await CourseService.getCoursesByTeacherId(user.id);
+        const safe = Array.isArray(data) ? data : [];
+        if (!mounted) return;
+        setCourses(safe);
+        // Default the dropdown to the first course once loaded.
+        if (safe.length > 0) {
+          setExamData(prev => (prev.courseId ? prev : { ...prev, courseId: safe[0].id }));
+        }
+      } catch (err) {
+        console.error('Failed to load teacher courses', err);
+      } finally {
+        if (mounted) setCoursesLoading(false);
+      }
+    }
+    loadCourses();
+    return () => { mounted = false; };
+  }, [user.id]);
+
+  const hasCourses = courses.length > 0;
 
   const [currentQuestion, setCurrentQuestion] = useState({
     text: '',
@@ -84,7 +111,12 @@ function CreateExamPage({ user, onCancel, onCreated }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    if (!hasCourses || !examData.courseId) {
+      NotifyService.error('You have no courses yet. Create a course first.');
+      return;
+    }
+
     if (examData.questions.length === 0) {
       NotifyService.error('Please add at least one question.');
       return;
@@ -114,7 +146,16 @@ function CreateExamPage({ user, onCancel, onCreated }) {
         <h2>Create New Exam</h2>
         <p style={{ color: '#64748b' }}>Design your exam and add questions for your students.</p>
       </div>
-      
+
+      {!coursesLoading && !hasCourses && (
+        <div style={{ padding: '20px', marginBottom: '25px', background: '#fef9c3', border: '1px solid #fde68a', borderRadius: '12px', color: '#854d0e' }}>
+          You don't have any courses yet. Please create a course first — an exam must belong to one of your courses.
+          <div style={{ marginTop: '12px' }}>
+            <button type="button" onClick={onCancel} className="secondary">Back to Dashboard</button>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
           <div>
@@ -131,13 +172,18 @@ function CreateExamPage({ user, onCancel, onCreated }) {
 
             <div className="form-group">
               <label>Course</label>
-              <select 
-                value={examData.courseId} 
+              <select
+                value={examData.courseId}
                 onChange={(e) => setExamData({...examData, courseId: e.target.value})}
+                disabled={!hasCourses}
               >
-                {courses.map(course => (
-                  <option key={course.id} value={course.id}>{course.title}</option>
-                ))}
+                {hasCourses ? (
+                  courses.map(course => (
+                    <option key={course.id} value={course.id}>{course.title}</option>
+                  ))
+                ) : (
+                  <option value="">{coursesLoading ? 'Loading courses...' : 'No courses — create one first'}</option>
+                )}
               </select>
             </div>
 
@@ -337,7 +383,7 @@ function CreateExamPage({ user, onCancel, onCreated }) {
         </div>
 
         <div style={{ display: 'flex', gap: '15px', marginTop: '40px' }}>
-          <button type="submit" disabled={isSubmitting} style={{ flex: 2, backgroundColor: '#10b981' }}>
+          <button type="submit" disabled={isSubmitting || coursesLoading || !hasCourses} style={{ flex: 2, backgroundColor: '#10b981', opacity: (coursesLoading || !hasCourses) ? 0.6 : 1 }}>
             {isSubmitting ? 'Creating...' : 'Create Exam'}
           </button>
           <button type="button" onClick={onCancel} className="secondary" style={{ flex: 1 }}>Cancel</button>
