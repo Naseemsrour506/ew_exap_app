@@ -74,6 +74,14 @@ function CreateExamPage({ user, onCancel, onCreated }) {
     NotifyService.info("Question added to exam");
   };
 
+  // Remove a single already-saved question from the exam being built.
+  const handleRemoveSavedQuestion = (index) => {
+    setExamData({
+      ...examData,
+      questions: examData.questions.filter((_, i) => i !== index)
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -274,6 +282,58 @@ function CreateExamPage({ user, onCancel, onCreated }) {
           <button type="button" onClick={handleAddQuestion} style={{ backgroundColor: '#6366f1', marginTop: '10px', width: '100%' }}>
             + Add Question to Exam
           </button>
+        </div>
+
+        {/* Saved questions — stay visible while the teacher writes the next one */}
+        <div style={{ marginTop: '25px' }}>
+          <h4 style={{ margin: '0 0 15px 0' }}>Saved Questions ({examData.questions.length})</h4>
+
+          {examData.questions.length === 0 ? (
+            <p style={{ padding: '20px', background: '#f8fafc', border: '1px solid var(--border-color)', borderRadius: '12px', color: '#64748b', textAlign: 'center' }}>
+              No questions added yet. Use the form above to add your first question.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: '12px' }}>
+              {examData.questions.map((q, qIdx) => (
+                <div key={q.id} style={{ padding: '18px', background: '#fff', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '10px' }}>
+                    <p style={{ fontWeight: 700 }}>
+                      <span style={{ color: '#4f46e5', marginRight: '8px' }}>{qIdx + 1}.</span>
+                      {q.text}
+                      <span style={{ marginLeft: '10px', fontSize: '0.7rem', fontWeight: 600, color: '#4338ca', background: '#eef2ff', padding: '2px 8px', borderRadius: '999px', verticalAlign: 'middle' }}>
+                        {(q.type || 'multiple_choice') === 'true_false' ? 'True / False' : 'Multiple Choice'}
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSavedQuestion(qIdx)}
+                      className="danger"
+                      style={{ padding: '6px 12px', fontSize: '0.8rem', flexShrink: 0 }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gap: '6px' }}>
+                    {q.options.map((opt, optIdx) => {
+                      const isCorrect = optIdx === q.correctAnswerIndex;
+                      return (
+                        <div key={optIdx} style={{
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          fontSize: '0.9rem',
+                          background: isCorrect ? '#dcfce7' : '#f8fafc',
+                          border: '1px solid ' + (isCorrect ? '#86efac' : 'var(--border-color)')
+                        }}>
+                          {opt || <span style={{ color: '#94a3b8' }}>(empty)</span>}
+                          {isCorrect && <span style={{ color: '#15803d', fontWeight: 700 }}> ✓ correct</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '15px', marginTop: '40px' }}>

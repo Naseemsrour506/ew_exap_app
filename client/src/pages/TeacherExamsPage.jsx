@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import ExamService from '../services/ExamService';
-import MockApiService from '../services/MockApiService';
+import CourseService from '../services/CourseService';
 import NotifyService from '../services/NotifyService';
 import ResultService from '../services/ResultService';
 import Question from '../models/Question';
 
 function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
   const [exams, setExams] = useState([]);
+  const [teacherCourses, setTeacherCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
@@ -25,6 +26,8 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
   // statusFilter can be pre-set from the Teacher Dashboard stat cards.
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'all');
+  // Course filter: 'all' or a specific courseId.
+  const [courseFilter, setCourseFilter] = useState('all');
 
   useEffect(() => {
     setStatusFilter(initialStatusFilter || 'all');
@@ -86,8 +89,14 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await ExamService.getExamsByTeacherId(user.id);
+      // Load this teacher's exams and courses together so the course filter
+      // can show real course titles.
+      const [data, coursesData] = await Promise.all([
+        ExamService.getExamsByTeacherId(user.id),
+        CourseService.getCoursesByTeacherId(user.id),
+      ]);
       setExams(Array.isArray(data) ? data : []);
+      setTeacherCourses(Array.isArray(coursesData) ? coursesData : []);
     } catch (err) {
       setError("Failed to load exams. Backend might be offline.");
       console.error(err);
@@ -194,19 +203,26 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
     setEditingExam({ ...editingExam, questions: newQuestions });
   };
 
-  const getCourseName = (courseId) => {
-    try {
-      const course = MockApiService.getCourses().find(c => String(c.id) === String(courseId));
-      return course ? course.title : `Course ${courseId}`;
-    } catch (e) {
-      return `Course ${courseId}`;
-    }
-  };
+  // Course title lookup from the teacher's real courses (fallback below).
+  const courseTitleById = {};
+  (Array.isArray(teacherCourses) ? teacherCourses : []).forEach(c => {
+    courseTitleById[String(c.id)] = c.title;
+  });
+
+  const getCourseName = (courseId) => courseTitleById[String(courseId)] || `Course ${courseId}`;
+
+  // Build the course filter options from the courses that actually appear in
+  // this teacher's exams, so every exam is reachable and titles stay real.
+  const courseOptions = [...new Set(exams.map(e => String(e.courseId)))].map(id => ({
+    id,
+    title: getCourseName(id),
+  }));
 
   const filteredExams = exams.filter(exam => {
     const matchesSearch = exam.title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || exam.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesCourse = courseFilter === 'all' || String(exam.courseId) === String(courseFilter);
+    return matchesSearch && matchesStatus && matchesCourse;
   });
 
   if (isLoading) return <div className="page-card"><p>Loading exams...</p></div>;
@@ -387,6 +403,14 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
               />
             </div>
             <div style={{ width: '200px' }}>
+              <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
+                <option value="all">All Courses</option>
+                {courseOptions.map(course => (
+                  <option key={course.id} value={course.id}>{course.title}</option>
+                ))}
+              </select>
+            </div>
+            <div style={{ width: '200px' }}>
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 <option value="all">All Statuses</option>
                 <option value="draft">Draft</option>
@@ -401,7 +425,7 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
           {filteredExams.length === 0 ? (
             <div style={{ padding: '60px', border: '2px dashed #e2e8f0', borderRadius: '24px', textAlign: 'center' }}>
               <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No exams match your filters.</p>
-              <button onClick={() => { setSearchTerm(''); setStatusFilter('all'); }} className="secondary" style={{ marginTop: '15px' }}>Clear Filters</button>
+              <button onClick={() => { setSearchTerm(''); setStatusFilter('all'); setCourseFilter('all'); }} className="secondary" style={{ marginTop: '15px' }}>Clear Filters</button>
             </div>
           ) : (
             <div className="exam-grid">

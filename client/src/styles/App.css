@@ -19,6 +19,7 @@
   --text-muted: #64748b;
   --text-faint: #94a3b8;
   --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;      /* stronger, more visible card borders */
 
   /* Status */
   --success: #10b981;
@@ -135,7 +136,7 @@ body {
   padding: 40px;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-strong);
   animation: fadeIn 0.4s ease-out;
 }
 
@@ -202,11 +203,12 @@ p { margin: 0; }
 
 .stat-card {
   padding: 22px;
-  background: var(--surface);
+  background: var(--card-bg);
   border-radius: 16px;
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-strong);
   border-inline-start: 4px solid var(--primary);
   text-align: start;
+  box-shadow: var(--shadow-sm);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -236,8 +238,8 @@ p { margin: 0; }
   overflow-x: auto;
   background: #fff;
   border-radius: var(--radius);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow);
 }
 
 table {
@@ -380,17 +382,20 @@ button.danger:hover { background: #dc2626; }
 
 /* ---------------------------------- Cards --------------------------------- */
 .exam-item,
-.course-card {
+.course-card,
+.question-block {
   padding: 24px;
   background: #fff;
   border-radius: 16px;
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
   margin-bottom: 18px;
   transition: all 0.18s ease;
 }
 
 .exam-item:hover,
-.course-card:hover {
+.course-card:hover,
+.question-block:hover {
   box-shadow: var(--shadow);
   border-color: var(--primary);
   transform: translateY(-2px);
