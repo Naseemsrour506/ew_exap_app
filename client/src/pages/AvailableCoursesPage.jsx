@@ -56,8 +56,8 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
     <div className="page-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
         <div>
-          <h2>Available Courses</h2>
-          <p style={{ color: '#64748b' }}>Browse all courses and join the ones you're interested in.</p>
+          <h2>Find &amp; Join Courses</h2>
+          <p style={{ color: '#64748b' }}>Browse every course offered and join the ones you want to take.</p>
         </div>
         <button onClick={onBack} className="secondary">Back to Dashboard</button>
       </div>

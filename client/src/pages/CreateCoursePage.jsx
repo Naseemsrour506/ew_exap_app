@@ -33,7 +33,7 @@ function CreateCoursePage({ onCancel, onCreated }) {
       <div style={{ textAlign: 'center', marginBottom: '30px' }}>
         <h2>Create New Course</h2>
         <p style={{ color: '#64748b' }}>
-          Add a course you teach. Students will be able to find and join it in Browse Courses.
+          Add a course you teach. Students will be able to find and join it from the Find &amp; Join Courses page.
         </p>
       </div>
 
