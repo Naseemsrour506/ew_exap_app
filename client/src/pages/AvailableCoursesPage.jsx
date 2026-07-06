@@ -41,11 +41,13 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
     }
   };
 
+  // Enrollment is decided ONLY by the authoritative backend course.studentIds.
+  // We must NOT fall back to user.courses here: that client-side field can be
+  // stale, so joining one course could wrongly mark other courses as enrolled.
   const isEnrolled = (courseId) => {
     const course = courses.find(c => String(c.id) === String(courseId));
-    const courseHasStudent = course && course.studentIds && course.studentIds.some(id => String(id) === String(user.id));
-    const userHasCourse = Array.isArray(user?.courses) && user.courses.some(id => String(id) === String(courseId));
-    return courseHasStudent || userHasCourse;
+    return !!(course && Array.isArray(course.studentIds) &&
+      course.studentIds.some(id => String(id) === String(user.id)));
   };
 
   if (isLoading) return <div className="page-card"><p>Loading available courses...</p></div>;

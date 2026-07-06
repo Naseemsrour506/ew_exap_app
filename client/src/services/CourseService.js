@@ -1,6 +1,4 @@
 import MockApiService from './MockApiService';
-import StorageService from './StorageService';
-import ConfigurationService from './ConfigurationService';
 import { API_ROOT, authHeaders } from './apiConfig';
 
 const API_BASE_URL = `${API_ROOT}/courses`;
@@ -47,15 +45,11 @@ class CourseService {
       const data = await response.json();
 
       if (data.success) {
-        // Also update the client-side mock data to stay in sync during session
-        MockApiService.joinCourse(studentId, courseId);
-        
-        // Update session storage
-        const currentUser = StorageService.get(ConfigurationService.getCurrentUserKey());
-        if (currentUser && String(currentUser.id) === String(studentId)) {
-          const updatedUser = MockApiService.findUserById(studentId);
-          StorageService.save(ConfigurationService.getCurrentUserKey(), updatedUser);
-        }
+        // The backend is the source of truth. We must NOT overwrite the real
+        // authenticated user with mock data here (MockApiService.findUserById
+        // can return an unrelated seeded mock user whose id collides with the
+        // real "s{n}" id, injecting a bogus courses array). Callers reload the
+        // courses from the backend after a successful join instead.
         return true;
       }
       return false;
