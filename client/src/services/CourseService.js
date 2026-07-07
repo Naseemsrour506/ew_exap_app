@@ -1,4 +1,3 @@
-import MockApiService from './MockApiService';
 import { API_ROOT, authHeaders } from './apiConfig';
 
 const API_BASE_URL = `${API_ROOT}/courses`;
@@ -77,11 +76,6 @@ class CourseService {
       console.error("Error joining course:", error);
       return false;
     }
-  }
-
-  static getTeacherName(teacherId) {
-    const teacher = MockApiService.findUserById(teacherId);
-    return teacher ? teacher.fullName : 'Unknown Teacher';
   }
 }
 

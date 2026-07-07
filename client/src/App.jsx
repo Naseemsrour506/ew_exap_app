@@ -38,6 +38,8 @@ function App() {
   // clicked (e.g. "Drafts" card -> Manage Exams filtered to draft exams).
   const [teacherExamFilter, setTeacherExamFilter] = useState('all');
   const [teacherGradesFilter, setTeacherGradesFilter] = useState('all');
+  // Course pre-filter for Manage Exams (clicking a course focuses that course).
+  const [teacherCourseFilter, setTeacherCourseFilter] = useState('all');
 
   // Filter the Student Dashboard stat cards pass to the exams page when clicked
   // (e.g. "Registered Exams" card -> My Exams filtered to registered exams).
@@ -53,13 +55,23 @@ function App() {
   const handleNavSelect = (page) => {
     setTeacherExamFilter('all');
     setTeacherGradesFilter('all');
+    setTeacherCourseFilter('all');
     setStudentExamFilter('all');
     changePage(page);
   };
 
   // Dashboard stat cards navigate to a page with a specific filter applied.
+  // Status cards are cross-course, so they reset the course filter to 'all'.
   const goToTeacherExams = (status = 'all') => {
     setTeacherExamFilter(status);
+    setTeacherCourseFilter('all');
+    changePage('teacherExams');
+  };
+
+  // Clicking a course focuses Manage Exams on that course (all statuses).
+  const goToTeacherExamsForCourse = (courseId) => {
+    setTeacherCourseFilter(courseId || 'all');
+    setTeacherExamFilter('all');
     changePage('teacherExams');
   };
 
@@ -160,6 +172,7 @@ function renderPage() {
         onViewExams={goToTeacherExams}
         onViewGrades={goToTeacherGrades}
         onCreateCourse={() => changePage('createCourse')}
+        onViewCourseExams={goToTeacherExamsForCourse}
       />
     );
   }
@@ -175,7 +188,7 @@ function renderPage() {
   }
 
   if (currentPage === 'teacherExams' && currentUser) {
-    return <TeacherExamsPage user={currentUser} onOpenCreate={() => changePage('createExam')} initialStatusFilter={teacherExamFilter} />;
+    return <TeacherExamsPage user={currentUser} onOpenCreate={() => changePage('createExam')} initialStatusFilter={teacherExamFilter} initialCourseFilter={teacherCourseFilter} />;
   }
 
   if (currentPage === 'createExam' && currentUser) {

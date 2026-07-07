@@ -5,7 +5,7 @@ import NotifyService from '../services/NotifyService';
 import ResultService from '../services/ResultService';
 import Question from '../models/Question';
 
-function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
+function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter, initialCourseFilter }) {
   const [exams, setExams] = useState([]);
   const [teacherCourses, setTeacherCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -26,12 +26,17 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
   // statusFilter can be pre-set from the Teacher Dashboard stat cards.
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'all');
-  // Course filter: 'all' or a specific courseId.
-  const [courseFilter, setCourseFilter] = useState('all');
+  // Course filter: 'all' or a specific courseId. Can be pre-set when the
+  // teacher clicks a course on the dashboard.
+  const [courseFilter, setCourseFilter] = useState(initialCourseFilter || 'all');
 
   useEffect(() => {
     setStatusFilter(initialStatusFilter || 'all');
   }, [initialStatusFilter]);
+
+  useEffect(() => {
+    setCourseFilter(initialCourseFilter || 'all');
+  }, [initialCourseFilter]);
 
   const handleToggleRegisteredStudents = async (examId) => {
     if (expandedExamId === examId) {
@@ -476,7 +481,13 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
                   </div>
 
                   {expandedExamId === exam.id && (
-                    <div style={{ marginTop: '20px', padding: '20px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ marginTop: '20px', padding: '20px', background: '#f8fafc', borderRadius: '14px', border: '1px solid #e2e8f0', borderTop: '4px solid #0ea5e9' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>👥 Registered Students</span>
+                        {!studentLoading && !studentError && (
+                          <span className="status-badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>{registeredStudents.length}</span>
+                        )}
+                      </h4>
                       {studentLoading ? (
                         <p>Loading registered students...</p>
                       ) : studentError ? (
@@ -509,7 +520,13 @@ function TeacherExamsPage({ user, onOpenCreate, initialStatusFilter }) {
                   )}
 
                   {expandedSubmissionsExamId === exam.id && (
-                    <div style={{ marginTop: '20px', padding: '20px', background: '#faf5ff', borderRadius: '14px', border: '1px solid #e9d5ff' }}>
+                    <div style={{ marginTop: '20px', padding: '20px', background: '#faf5ff', borderRadius: '14px', border: '1px solid #e9d5ff', borderTop: '4px solid #8b5cf6' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#6d28d9', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>📝 Submissions</span>
+                        {!submissionsLoading && !submissionsError && (
+                          <span className="status-badge" style={{ background: '#f3e8ff', color: '#6d28d9' }}>{submissions.length}</span>
+                        )}
+                      </h4>
                       {submissionsLoading ? (
                         <p>Loading submissions...</p>
                       ) : submissionsError ? (

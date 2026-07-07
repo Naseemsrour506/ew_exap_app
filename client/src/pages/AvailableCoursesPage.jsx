@@ -77,7 +77,7 @@ function AvailableCoursesPage({ user, onBack, onCourseJoined }) {
               <h4 style={{ margin: '0 0 10px 0', fontSize: '1.25rem', color: '#1e293b' }}>{course.title}</h4>
               <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: '15px', minHeight: '40px' }}>{course.description}</p>
               <div style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '20px' }}>
-                Teacher: <strong style={{ color: '#4f46e5' }}>{CourseService.getTeacherName(course.teacherId)}</strong>
+                Teacher: <strong style={{ color: '#4f46e5' }}>{course.teacherName || 'Unknown Teacher'}</strong>
               </div>
             </div>
 

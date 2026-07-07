@@ -168,39 +168,6 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
         </div>
       </div>
 
-      {/* Course Statistics — per-course breakdown for the student */}
-      {courses.length > 0 && (
-        <>
-          <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Course Statistics</h3>
-          <div className="table-responsive" style={{ marginTop: '15px' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Course</th>
-                  <th>Available</th>
-                  <th>Registered</th>
-                  <th>Completed</th>
-                  <th>Published</th>
-                  <th>Avg Grade</th>
-                </tr>
-              </thead>
-              <tbody>
-                {courseStats.map(cs => (
-                  <tr key={cs.courseId}>
-                    <td style={{ fontWeight: '600' }}>{cs.title}</td>
-                    <td>{cs.available}</td>
-                    <td>{cs.registered}</td>
-                    <td>{cs.completed}</td>
-                    <td>{cs.published}</td>
-                    <td>{cs.averageGrade}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
       <div className="section-head">
         <h3>Your Enrolled Courses</h3>
         <button onClick={onBrowseCourses} className="secondary btn-sm">+ Find &amp; Join Courses</button>
@@ -235,6 +202,39 @@ function StudentDashboard({ user, onViewExams, onViewGrades, onBrowseCourses }) 
             </div>
           ))}
         </div>
+      )}
+
+      {/* Course Statistics — per-course breakdown for the student */}
+      {courses.length > 0 && (
+        <>
+          <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Course Statistics</h3>
+          <div className="table-responsive" style={{ marginTop: '15px' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Available</th>
+                  <th>Registered</th>
+                  <th>Completed</th>
+                  <th>Published</th>
+                  <th>Avg Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {courseStats.map(cs => (
+                  <tr key={cs.courseId}>
+                    <td style={{ fontWeight: '600' }}>{cs.title}</td>
+                    <td>{cs.available}</td>
+                    <td>{cs.registered}</td>
+                    <td>{cs.completed}</td>
+                    <td>{cs.published}</td>
+                    <td>{cs.averageGrade}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

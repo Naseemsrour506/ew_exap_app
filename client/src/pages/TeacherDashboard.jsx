@@ -52,7 +52,7 @@ function buildCourseStats(examsArr, resultsArr, coursesArr) {
   });
 }
 
-function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
+function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse, onViewCourseExams }) {
   const [exams, setExams] = useState([]);
   const [results, setResults] = useState([]);
   const [teacherCourses, setTeacherCourses] = useState([]);
@@ -63,6 +63,7 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
   // Small guards so clicking a card is a no-op if the nav callback is missing.
   const goExams = (status) => { if (onViewExams) onViewExams(status); };
   const goGrades = (published) => { if (onViewGrades) onViewGrades(published); };
+  const goCourse = (courseId) => { if (onViewCourseExams) onViewCourseExams(courseId); };
 
   useEffect(() => {
     if (user && user.id) {
@@ -243,6 +244,39 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
         </div>
       </div>
 
+      <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Your Courses</h3>
+      {teacherCourses.length === 0 ? (
+        <div className="empty-state">
+          <p>No courses yet. Create a course to get started.</p>
+          {onCreateCourse && (
+            <div className="empty-actions">
+              <button onClick={onCreateCourse} className="success">+ Create Course</button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="card-grid">
+          {teacherCourses.map((course) => (
+            <div
+              key={course.id}
+              className="course-card"
+              style={{ cursor: 'pointer' }}
+              onClick={() => goCourse(course.id)}
+              title="View this course's exams"
+            >
+              <h4 style={{ margin: '0 0 8px 0' }}>{course.title}</h4>
+              <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 15px 0' }}>{course.description}</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#4f46e5' }}>
+                  {course.studentIds ? course.studentIds.length : 0} Students Enrolled
+                </span>
+                <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#0ea5e9' }}>View exams →</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Course Statistics — per-course breakdown for this teacher */}
       <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Course Statistics</h3>
       {courseStats.length === 0 ? (
@@ -264,8 +298,8 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
             </thead>
             <tbody>
               {courseStats.map(cs => (
-                <tr key={cs.courseId}>
-                  <td style={{ fontWeight: '600' }}>{cs.title}</td>
+                <tr key={cs.courseId} style={{ cursor: 'pointer' }} onClick={() => goCourse(cs.courseId)} title="View this course's exams">
+                  <td style={{ fontWeight: '600', color: 'var(--primary-deep)' }}>{cs.title}</td>
                   <td>{cs.examCount}</td>
                   <td>{cs.openCount}</td>
                   <td>{cs.completedCount}</td>
@@ -329,29 +363,6 @@ function TeacherDashboard({ user, onViewExams, onViewGrades, onCreateCourse }) {
         </div>
       )}
 
-      <h3 style={{ marginTop: '40px', marginBottom: '18px' }}>Your Courses</h3>
-      {teacherCourses.length === 0 ? (
-        <div className="empty-state">
-          <p>No courses yet. Create a course to get started.</p>
-          {onCreateCourse && (
-            <div className="empty-actions">
-              <button onClick={onCreateCourse} className="success">+ Create Course</button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="card-grid">
-          {teacherCourses.map((course) => (
-            <div key={course.id} className="course-card">
-              <h4 style={{ margin: '0 0 8px 0' }}>{course.title}</h4>
-              <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 15px 0' }}>{course.description}</p>
-              <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#4f46e5' }}>
-                {course.studentIds ? course.studentIds.length : 0} Students Enrolled
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

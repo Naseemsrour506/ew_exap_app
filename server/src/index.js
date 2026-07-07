@@ -512,13 +512,15 @@ app.get("/api/courses", async (req, res) => {
       SELECT
         c.*,
         LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+        t.name AS teacher_name,
         COALESCE(
           json_agg(sc.student_id) FILTER (WHERE sc.student_id IS NOT NULL),
           '[]'
         ) AS student_ids
       FROM courses c
+      LEFT JOIN teachers t ON t.id = c.teacher_id
       LEFT JOIN student_courses sc ON sc.course_id = c.id
-      GROUP BY c.id
+      GROUP BY c.id, t.name
       ORDER BY c.id
       `
     );
@@ -530,6 +532,7 @@ app.get("/api/courses", async (req, res) => {
       description: row.description,
       teacherId: legacyTeacherId(row.teacher_id),
       dbTeacherId: row.teacher_id,
+      teacherName: row.teacher_name || null,
       studentIds: row.student_ids.map((id) => legacyStudentId(id)),
       createdAt: row.created_at,
     }));
@@ -570,14 +573,16 @@ app.post("/api/courses", requireAuth, requireRole("teacher"), async (req, res) =
       SELECT
         c.*,
         LOWER(REPLACE(c.title, ' ', '-')) AS course_slug,
+        t.name AS teacher_name,
         COALESCE(
           json_agg(sc.student_id) FILTER (WHERE sc.student_id IS NOT NULL),
           '[]'
         ) AS student_ids
       FROM courses c
+      LEFT JOIN teachers t ON t.id = c.teacher_id
       LEFT JOIN student_courses sc ON sc.course_id = c.id
       WHERE c.id = $1
-      GROUP BY c.id
+      GROUP BY c.id, t.name
       `,
       [inserted.rows[0].id]
     );
@@ -590,6 +595,7 @@ app.post("/api/courses", requireAuth, requireRole("teacher"), async (req, res) =
       description: row.description,
       teacherId: legacyTeacherId(row.teacher_id),
       dbTeacherId: row.teacher_id,
+      teacherName: row.teacher_name || null,
       studentIds: row.student_ids.map((id) => legacyStudentId(id)),
       createdAt: row.created_at,
     });
