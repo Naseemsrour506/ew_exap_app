@@ -377,6 +377,67 @@ The system can work from an empty database because teachers, students, courses, 
 
 ---
 
+### Local PostgreSQL with Docker (optional)
+
+Instead of using Render, you can run a local PostgreSQL database in Docker. The
+root `docker-compose.yml` runs **only** the database (PostgreSQL 16 Alpine); the
+server and client still run with their normal npm scripts.
+
+**1. Start the local database container**
+
+```bash
+docker compose up -d
+```
+
+This creates a database named `exam_management` (user `exam_user`, password
+`exam_password`) on host port **5433**, and automatically runs
+`server/src/db/schema.sql` the first time the volume is created — so the schema
+is set up but **no data is inserted**.
+
+**2. Configure `server/.env` for Docker mode**
+
+```env
+DATABASE_URL=postgresql://exam_user:exam_password@localhost:5433/exam_management
+DB_SSL=false
+```
+
+**...or configure it for Render mode instead**
+
+```env
+DATABASE_URL=your_render_postgresql_url
+DB_SSL=true
+```
+
+(See `server/.env.example` for both modes side by side.)
+
+**3. Test the database connection**
+
+```bash
+cd server
+npm run test-db
+```
+
+**4. Stop the container** (keeps the data)
+
+```bash
+docker compose down
+```
+
+**5. Reset the local database** (⚠️ deletes all local data)
+
+```bash
+docker compose down -v
+```
+
+The `-v` flag removes the named Docker volume, so the local database is wiped.
+On the next `docker compose up -d` the schema is re-created from scratch, empty.
+
+> **No seed is required.** The two databases (Render and local Docker) are
+> independent and are not synchronized. In both cases, users, courses, exams,
+> and other data are created through the application UI.
+
+---
+
 ### Server Setup
 
 ```bash
