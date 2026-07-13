@@ -13,6 +13,13 @@ dist
 dist-ssr
 *.local
 
+# Local PostgreSQL / Docker data
+# (the compose file uses a named Docker volume that lives outside the repo;
+#  these guard against accidentally committing bind-mounted local DB data)
+pgdata/
+postgres-data/
+*.pgdata
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

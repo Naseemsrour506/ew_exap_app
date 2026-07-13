@@ -1,34 +1,34 @@
+# Local PostgreSQL for development.
+#
+# This runs ONLY the database. The Node.js server and React client are run
+# normally on the host (see server/ and client/ npm scripts). The server
+# connects to this container via DATABASE_URL in server/.env.
+#
+# On first startup (empty volume) PostgreSQL automatically runs the SQL files
+# mounted into /docker-entrypoint-initdb.d, so the schema is created but NO
+# seed data is inserted — application data is created through the app UI.
 services:
   db:
-    image: postgres:16
-    container_name: exam_db
+    image: postgres:16-alpine
+    container_name: exam-management-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: examdb
+      POSTGRES_USER: exam_user
+      POSTGRES_PASSWORD: exam_password
+      POSTGRES_DB: exam_management
     ports:
-      - "5432:5432"
+      # host:container — the DB is reachable on the host at localhost:5433
+      - "5433:5432"
     volumes:
-      - exam_pgdata:/var/lib/postgresql/data
-
-  server:
-    build: ./server
-    container_name: exam_server
-    ports:
-      - "3001:3001"
-    environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/examdb
-      NODE_ENV: development
-    depends_on:
-      - db
-
-  client:
-    build: ./client
-    container_name: exam_client
-    ports:
-      - "5173:5173"
-    depends_on:
-      - server
+      # Named volume keeps the data outside the repo (survives restarts).
+      - exam_management_pgdata:/var/lib/postgresql/data
+      # Schema is applied automatically the first time the volume is created.
+      - ./server/src/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U exam_user -d exam_management"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
-  exam_pgdata:
+  exam_management_pgdata:
