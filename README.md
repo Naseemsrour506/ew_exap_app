@@ -1167,3 +1167,16 @@ Possible future improvements:
 * Some legacy mock files remain from an earlier frontend-only version.
 * Teachers and students are stored in separate tables, so the same email may exist once as a teacher and once as a student.
 * Frontend and backend are not publicly deployed in this final version.
+
+
+## Demo Accounts
+
+### Teacher
+
+- Email: `teacher@example.com`
+- Password: `password123`
+
+### Student
+
+- Email: `naseem@example.com`
+- Password: `password123`
