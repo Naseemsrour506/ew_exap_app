@@ -8,10 +8,21 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-.env
 dist
 dist-ssr
 *.local
+
+# Environment files (never commit real secrets). .env.example stays tracked.
+.env
+server/.env
+client/.env
+
+# Local PostgreSQL / Docker data
+# (the compose file uses a named Docker volume that lives outside the repo;
+#  these guard against accidentally committing bind-mounted local DB data)
+pgdata/
+postgres-data/
+*.pgdata
 
 # Editor directories and files
 .vscode/*

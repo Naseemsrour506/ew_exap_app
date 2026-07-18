@@ -377,6 +377,63 @@ The system can work from an empty database because teachers, students, courses, 
 
 ---
 
+### Local PostgreSQL with Docker (optional)
+
+Instead of using Render, you can run a local PostgreSQL database in Docker. The
+root `docker-compose.yml` runs **only** the database (PostgreSQL 16 Alpine); the
+server and client still run with their normal npm scripts. The Docker service is
+named `postgres` and the container is named `exam-management-postgres`.
+
+**1. Start the database container**
+
+```bash
+docker compose up -d
+docker compose ps                 # STATUS should become "healthy"
+docker compose logs postgres      # view database logs
+```
+
+This creates a database `exam_management` (user `exam_user`, password
+`exam_password`) on host port **5433**. On first startup the container
+automatically runs `server/src/db/schema.sql` (mounted into
+`/docker-entrypoint-initdb.d`), so **the schema/tables are created but no data
+is inserted** — data is created through the application UI.
+
+**2. Configure `server/.env` for the local database**
+
+```bash
+cp server/.env.example server/.env
+```
+
+Then make sure `server/.env` contains the local Docker values:
+
+```env
+DATABASE_URL=postgresql://exam_user:exam_password@localhost:5433/exam_management
+DB_SSL=false
+```
+
+To use **Render** instead, set your real Render URL and `DB_SSL=true` (see
+`server/.env.example`, mode B). The two databases are independent and are not
+synchronized.
+
+**3. Test the connection**
+
+```bash
+cd server
+npm run test-db
+```
+
+**4. Stop / reset the container**
+
+```bash
+docker compose down        # stop, keep the data
+docker compose down -v      # ⚠️ reset — deletes the local DB volume and all local data
+```
+
+After `docker compose down -v`, the next `docker compose up -d` re-creates the
+schema from scratch (empty).
+
+---
+
 ### Server Setup
 
 ```bash
@@ -957,17 +1014,28 @@ Seed data is optional because the system supports normal usage from an empty dat
 
 ### Docker
 
-The project includes a `docker-compose.yml` file.
+The project includes a root `docker-compose.yml` that runs **only a local
+PostgreSQL database** (service `postgres`, container `exam-management-postgres`,
+host port `5433`). The server and client always run locally with their npm
+scripts — Docker is used here just as a convenient local database.
 
-Docker is optional.
+```bash
+docker compose up -d          # start local PostgreSQL
+docker compose ps             # check health
+docker compose logs postgres  # view logs
+docker compose down           # stop (keep data)
+docker compose down -v        # reset (delete local data volume)
+```
 
-It can be used for a local setup, but the main development flow used in the project is:
+Docker is optional. The two supported database modes are:
 
 ```text
-React client locally
-+ Express server locally
-+ PostgreSQL database on Render
+Local PostgreSQL in Docker  (localhost:5433, DB_SSL=false)
+        — or —
+PostgreSQL database on Render  (DB_SSL=true)
 ```
+
+See **How to Run → Local PostgreSQL with Docker** for full setup steps.
 
 ---
 
